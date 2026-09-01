@@ -1,10 +1,10 @@
 {
   "_README": "GENERATED from COROS .FIT exports — do not hand-edit; re-run `npm run import:coros`. Race/goal/targets/model come from ironman-config.json.",
-  "generatedAt": "2026-06-23T21:03:06.508Z",
+  "generatedAt": "2026-07-11T15:24:13.807Z",
   "source": "coros",
   "athlete": "Klatsch187",
   "race": {
-    "name": "Ironman Placeholder 2026",
+    "name": "Ironman 2026 (race TBD)",
     "date": "2026-09-06",
     "distanceKey": "140.6"
   },
@@ -37,38 +37,6 @@
     }
   },
   "weeks": [
-    {
-      "weekStart": "2026-02-09",
-      "hours": {
-        "swim": 0,
-        "bike": 0,
-        "run": 0
-      },
-      "distanceKm": {
-        "swim": 0,
-        "bike": 0,
-        "run": 0
-      },
-      "sessions": 0,
-      "avgHr": null,
-      "load": 0
-    },
-    {
-      "weekStart": "2026-02-16",
-      "hours": {
-        "swim": 0,
-        "bike": 0,
-        "run": 0
-      },
-      "distanceKm": {
-        "swim": 0,
-        "bike": 0,
-        "run": 0
-      },
-      "sessions": 0,
-      "avgHr": null,
-      "load": 0
-    },
     {
       "weekStart": "2026-02-23",
       "hours": {
@@ -343,6 +311,38 @@
     },
     {
       "weekStart": "2026-06-22",
+      "hours": {
+        "swim": 0,
+        "bike": 0,
+        "run": 0
+      },
+      "distanceKm": {
+        "swim": 0,
+        "bike": 0,
+        "run": 0
+      },
+      "sessions": 0,
+      "avgHr": null,
+      "load": 0
+    },
+    {
+      "weekStart": "2026-06-29",
+      "hours": {
+        "swim": 0,
+        "bike": 0,
+        "run": 0
+      },
+      "distanceKm": {
+        "swim": 0,
+        "bike": 0,
+        "run": 0
+      },
+      "sessions": 0,
+      "avgHr": null,
+      "load": 0
+    },
+    {
+      "weekStart": "2026-07-06",
       "hours": {
         "swim": 0,
         "bike": 0,

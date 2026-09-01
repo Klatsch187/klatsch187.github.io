@@ -1,8 +1,8 @@
 ---
 /**
  * AboutSections — the About-page body below the hero: world map, Ironman
- * projection, a scroll-synced interlude, traits radar, skills area, and the
- * life timeline. Lifted out of index.astro so the page composition stays tidy.
+ * projection, a scroll-synced interlude, traits radar, and the life timeline.
+ * Lifted out of index.astro so the page composition stays tidy.
  *
  * Styling is `is:global` (scoped under `.about-body`) so it cooperates with the
  * site design system in global.css. The titled sections are auto-numbered and
@@ -11,7 +11,6 @@
 import WorldMap from './charts/WorldMap.astro';
 import RadarChart from './charts/RadarChart.astro';
 import IronmanTraining from './charts/IronmanTraining.astro';
-import SkillsArea from './charts/SkillsArea.astro';
 import Timeline from './charts/Timeline.astro';
 import ScrollText from './ScrollText.astro';
 import profile from '../data/profile.json';
@@ -38,6 +37,7 @@ import profile from '../data/profile.json';
       <p class="section__lead">
         Where my training paces say I'd finish — and how close that is to a
         sub-12:00 Ironman. Extrapolated from my COROS swim/bike/run data.
+      </p>
     </header>
     <IronmanTraining />
   </section>
@@ -52,24 +52,13 @@ import profile from '../data/profile.json';
     <header class="section__head">
       <p class="section__eyebrow">Me, quantified-ish</p>
       <h2>Traits</h2>
-      <p class="section__lead">Self rated qualities</p>
+      <p class="section__lead">Self-rated qualities</p>
     </header>
     <div class="radar-wrap">
       <RadarChart />
     </div>
   </section>
 
-  {/* --- Skills over time --- */}
-  {/*
-  <section id="skills" class="section container reveal">
-    <header class="section__head">
-      <p class="section__eyebrow">Leveling up</p>
-      <h2>Skills over time</h2>
-      <p class="section__lead">Stacked area of proficiency by year.</p>
-    </header>
-    <SkillsArea />
-  </section>
-  */}
   {/* --- Life timeline --- */}
   <section id="timeline" class="section container reveal">
     <header class="section__head">

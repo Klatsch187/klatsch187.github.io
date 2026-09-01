@@ -21,6 +21,9 @@ const {
 
 const siteName = 'klatsch187';
 const fullTitle = title ? `${title} · ${siteName}` : siteName;
+
+// Canonical URL for this page (site is set in astro.config.mjs).
+const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
 ---
 
 <!doctype html>
@@ -31,14 +34,20 @@ const fullTitle = title ? `${title} · ${siteName}` : siteName;
     <meta name="description" content={description} />
     <title>{fullTitle}</title>
     <link rel="icon" href={`${import.meta.env.BASE_URL}favicon.svg`} type="image/svg+xml" />
+    {canonical && <link rel="canonical" href={canonical} />}
 
-    {/* Design system fonts: Fraunces (serif display) + Inter (grotesque). */}
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=Inter:wght@400;500;600;700&display=swap"
-    />
+    {/* Social / link-preview cards. */}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+
+    {/* Design-system fonts (Fraunces + Inter) are self-hosted via @fontsource
+        imports at the top of global.css — no third-party font requests. */}
 
     {/* No-flash theme init: runs before paint, reads saved/system preference. */}
     <script is:inline>

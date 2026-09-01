@@ -4,10 +4,9 @@ My personal website — three sections, all static, deployed to GitHub Pages:
 
 1. **About** — a hero intro plus data-viz about me: a D3 visited-countries world
    map, a Chart.js traits radar, a COROS-driven Ironman **finish-time
-   projection** (how close am I to sub-12?), a Chart.js skills-over-time area
-   chart, and an accessible life timeline.
-2. **Games** — a neal.fun-style hub of self-contained mini-games (one built:
-   a reaction-time test).
+   projection** (how close am I to sub-12?), and an accessible life timeline.
+2. **Games** — a neal.fun-style hub of self-contained mini-games (two built:
+   a reaction-time test and a memory-match).
 3. **Reviews** — filterable/sortable/searchable reviews of places, things, and
    activities, written as Markdown files.
 
@@ -50,7 +49,6 @@ src/
 │   ├── profile.json         hero intro + scroll statement + quick facts
 │   ├── countries-visited.json   visited countries (ISO alpha-3)
 │   ├── traits.json          radar chart axes
-│   ├── skills.json          skills-over-time series
 │   ├── ironman-config.json  race date + targets (you edit this)
 │   ├── ironman-training.json Ironman data (imported from COROS/placeholder)
 │   └── timeline.json        life events
@@ -58,7 +56,8 @@ src/
 │   ├── manifest.js          the games registry (one entry per game)
 │   ├── loader.js            lazy module loader (don't edit)
 │   ├── README.md            "how to add a game" guide
-│   └── reaction-time/       a self-contained game (game.js + game.css)
+│   ├── reaction-time/       a self-contained game (game.js + game.css)
+│   └── memory-match/        another one (same pattern)
 ├── layouts/BaseLayout.astro
 ├── lib/                 # small helpers (paths, chart theming)
 ├── pages/               # routes: / , /games/ , /games/[id]/ , /reviews/
@@ -78,8 +77,9 @@ are CSS variables at the top of [`src/styles/global.css`](src/styles/global.css)
 edit `--color-accent`, `--space-*`, `--font-serif`/`--font-sans`, `--radius*`,
 etc. Light and dark palettes are defined in `:root` and `:root[data-theme='dark']`.
 Change them in one place; the whole site (and the charts) follow. The two fonts
-are loaded via a `<link>` in [`src/layouts/BaseLayout.astro`](src/layouts/BaseLayout.astro)
-— swap that to change typefaces.
+are **self-hosted** via `@fontsource-variable` packages, imported at the top of
+`global.css` (no requests to Google Fonts) — swap those imports and the
+`--font-*` variables to change typefaces.
 
 ### Motion & scroll effects
 
@@ -124,12 +124,10 @@ Append to [`src/data/countries-visited.json`](src/data/countries-visited.json).
 (Find codes: <https://en.wikipedia.org/wiki/ISO_3166-1_alpha-3>.) An unknown
 code shows a warning on the page instead of silently failing.
 
-### Edit traits (radar), skills (area), timeline
+### Edit traits (radar), timeline
 
 - **Traits** — [`src/data/traits.json`](src/data/traits.json): each axis is
   `{ "trait": "Curiosity", "value": 9 }`, scored 0–`max`.
-- **Skills** — [`src/data/skills.json`](src/data/skills.json): a shared `years`
-  array + one `{ name, values }` per skill (`values` aligned to `years`).
 - **Timeline** — [`src/data/timeline.json`](src/data/timeline.json): events of
   `{ year, title, description?, icon? }`.
 

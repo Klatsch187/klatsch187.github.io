@@ -22,6 +22,18 @@ const s = summarize(weeks, data);
 const hasProjection = !!s.current;
 const goalLabel = formatHMS(s.goalSeconds);
 
+// Low-data caveat: count, per discipline, how many weeks in the pace window
+// actually have volume. One long ride ≠ a bike pace you can trust for 180 km.
+const windowWeeks = weeks.slice(-(data.model?.paceWindowWeeks ?? 6));
+const MIN_ACTIVE_WEEKS = 2;
+const sparseDisciplines = ['swim', 'bike', 'run'].filter(
+  (d) => windowWeeks.filter((w) => (w.distanceKm?.[d] ?? 0) > 0).length < MIN_ACTIVE_WEEKS
+);
+const isLowData = !isPlaceholder && hasProjection && sparseDisciplines.length > 0;
+
+// Volume/HR detail is worth showing even when the projection can't be computed.
+const hasAnyTraining = weeks.some((w) => (w.sessions ?? 0) > 0);
+
 // ---- HERO gauge geometry (semicircle spanning goal ± 3h) ----
 const GMIN = s.goalSeconds - 3 * 3600;
 const GMAX = s.goalSeconds + 3 * 3600;
@@ -84,9 +96,19 @@ if (hasProjection) {
       project this from real swim/bike/run paces — the numbers below update automatically.
     </p>
   )}
+  {isLowData && (
+    <p class="placeholder-note im__note">
+      ⚠️ Low-confidence projection: fewer than {MIN_ACTIVE_WEEKS} recent training
+      weeks with {sparseDisciplines.join(' / ')} volume. Treat the numbers as a
+      rough sketch until more workouts are imported.
+    </p>
+  )}
 
   {!hasProjection ? (
-    <p class="im__empty">Not enough training data yet to project a finish time.</p>
+    <p class="im__empty">
+      Not enough recent training data to project a finish time — the model needs
+      swim, bike, and run volume within the last {data.model?.paceWindowWeeks ?? 6} weeks.
+    </p>
   ) : (
     <>
       {/* ---------- HERO ---------- */}
@@ -125,7 +147,7 @@ if (hasProjection) {
           </p>
 
           <p class="im__sub">
-            <span id="im-countdown" data-race-date={data.race?.date}>—</span> days to
+            <span id="im-countdown" data-race-date={data.race?.date}>Counting down to</span>
             <strong> {data.race?.name}</strong>
           </p>
         </div>
@@ -162,7 +184,11 @@ if (hasProjection) {
         </div>
       </figure>
 
-      {/* ---------- AUXILIARY (demoted) ---------- */}
+    </>
+  )}
+
+  {/* ---------- AUXILIARY (demoted) — shown whenever any training exists ---------- */}
+  {hasAnyTraining && (
       <section class="im__aux" aria-label="Training detail">
         <h4 class="im__aux-title">Training detail <span>· volume &amp; heart rate</span></h4>
         <div class="im__aux-grid">
@@ -180,7 +206,6 @@ if (hasProjection) {
           </figure>
         </div>
       </section>
-    </>
   )}
 </div>
 
@@ -275,12 +300,17 @@ if (hasProjection) {
 
   const weeks = data.weeks ?? [];
 
-  // Countdown (client-side so it's correct between rebuilds).
+  // Countdown (client-side so it's correct between rebuilds). Writes the whole
+  // lead-in phrase so past/today cases read as real sentences.
   const countdownEl = document.getElementById('im-countdown');
   if (countdownEl?.dataset.raceDate) {
     const race = new Date(countdownEl.dataset.raceDate + 'T00:00:00');
     const days = Math.ceil((race - new Date()) / 86400000);
-    countdownEl.textContent = days > 0 ? String(days) : days === 0 ? 'race day —' : 'done —';
+    countdownEl.textContent =
+      days > 1 ? `${days} days to` :
+      days === 1 ? '1 day to' :
+      days === 0 ? 'Today is race day:' :
+      'Raced at';
   }
 
   // Week labels "Mar 3" (parse as local to avoid TZ drift).

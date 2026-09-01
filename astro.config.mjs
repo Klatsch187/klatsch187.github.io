@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
 
 // ---------------------------------------------------------------------------
 // GitHub Pages configuration
@@ -18,6 +19,7 @@ import { defineConfig } from 'astro/config';
 export default defineConfig({
   site: 'https://klatsch187.github.io',
   base: '/',
+  integrations: [sitemap()],
   // Pretty URLs: /games/  instead of /games.html
   trailingSlash: 'ignore',
   build: {

@@ -33,7 +33,7 @@ const dateLabel = new Intl.DateTimeFormat('en', {
 >
   {data.image && (
     <div class="review__media">
-      <img src={withBase(data.image)} alt={`${data.title} (placeholder image)`} loading="lazy" width="400" height="240" />
+      <img src={withBase(data.image)} alt={data.title} loading="lazy" width="400" height="240" />
     </div>
   )}
   <div class="review__body">

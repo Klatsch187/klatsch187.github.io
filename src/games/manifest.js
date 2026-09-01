@@ -24,14 +24,15 @@ export const games = [
     tags: ['reflex', 'timing', 'solo'],
     accent: '#0ea5e9',
   },
-  // 👉 Add more games here. Example:
-  // {
-  //   id: 'memory-match',
-  //   title: 'Memory Match',
-  //   description: 'Flip tiles and find the pairs.',
-  //   thumbnail: '/images/games/memory-match.svg',
-  //   tags: ['memory'],
-  // },
+  {
+    id: 'memory-match',
+    title: 'Memory Match',
+    description: 'Flip tiles and find the emoji pairs in as few moves as you can.',
+    thumbnail: '/images/games/memory-match.svg',
+    tags: ['memory', 'solo'],
+    accent: '#7c3aed',
+  },
+  // 👉 Add more games here: one entry + a src/games/<id>/game.js module.
 ];
 
 /** Convenience lookup by id. */

@@ -115,9 +115,11 @@ export function goalGap(finishSeconds, goalSeconds) {
  * 100 once the projection reaches the goal; clamped to [0, 100].
  */
 export function goalProgress(baselineSeconds, currentSeconds, goalSeconds) {
-  if (baselineSeconds == null || currentSeconds == null) return 0;
+  if (currentSeconds == null) return 0;
+  // Already projected at/under the goal — fully closed, even with no baseline.
   if (currentSeconds <= goalSeconds) return 100;
-  if (baselineSeconds <= goalSeconds) return 100;
+  // No usable baseline (or one that started under the goal): no gap to measure.
+  if (baselineSeconds == null || baselineSeconds <= goalSeconds) return 0;
   const pct = ((baselineSeconds - currentSeconds) / (baselineSeconds - goalSeconds)) * 100;
   return Math.max(0, Math.min(100, pct));
 }
