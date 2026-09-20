@@ -8,20 +8,19 @@ import GameCard from '../../components/GameCard.astro';
 import { games } from '../../games/manifest.js';
 ---
 <BaseLayout title="Games" activeNav="games">
-  <section class="section container">
+  <section class="section container page-index">
     <header class="section__head">
-      <p class="section__eyebrow">Mini-games</p>
-      <h1>Games hub</h1>
+      <p class="section__eyebrow">Off script</p>
+      <h1>Small games.<br /><em>Good detours.</em></h1>
       <p class="section__lead">
-        A small collection of self-contained browser games — neal.fun energy.
-        Each is its own lazy-loaded module.
+        A little curiosity, a little competition. Pick a game and stay a while.
       </p>
     </header>
 
     {games.length === 0 ? (
-      <p class="placeholder-note">No games registered yet. Add one in <code>src/games/manifest.js</code>.</p>
+      <p class="placeholder-note">Something playful is on its way. Check back soon.</p>
     ) : (
-      <div class="grid grid--cards">
+      <div class="grid grid--cards games-grid">
         {games.map((game) => <GameCard game={game} />)}
       </div>
     )}
@@ -29,8 +28,6 @@ import { games } from '../../games/manifest.js';
 </BaseLayout>
 
 <style>
-  code {
-    font-family: var(--font-mono); font-size: 0.85em;
-    background: var(--color-surface-2); padding: 1px 5px; border-radius: 4px;
-  }
+  .games-grid { max-width: 1000px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 640px) { .games-grid { grid-template-columns: 1fr; } }
 </style>

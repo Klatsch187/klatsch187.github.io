@@ -5,7 +5,7 @@
  * ships as its own lazy-loaded chunk.
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { games, getGame } from '../../games/manifest.js';
+import { games } from '../../games/manifest.js';
 import { withBase } from '../../lib/paths.js';
 
 // Prerender a static route for every registered game.
@@ -46,12 +46,21 @@ const { game } = Astro.props;
   const root = document.getElementById('game-root');
   const id = root?.dataset.gameId;
   if (root && id) {
+    let game;
+    let pageActive = true;
+    window.addEventListener('pagehide', () => {
+      pageActive = false;
+      game?.unmount?.();
+    });
+    // Back/forward cache restores the DOM after its listeners were cleaned up.
+    window.addEventListener('pageshow', (event) => {
+      pageActive = true;
+      if (event.persisted) game?.mount(root);
+    });
     loadGame(id)
       .then((mod) => {
-        root.innerHTML = '';
-        mod.mount(root);
-        // Best-effort cleanup when leaving the page.
-        window.addEventListener('pagehide', () => mod.unmount?.(), { once: true });
+        game = mod;
+        if (pageActive) mod.mount(root);
       })
       .catch((err) => {
         console.error(err);

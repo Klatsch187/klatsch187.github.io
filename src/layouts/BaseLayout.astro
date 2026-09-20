@@ -12,10 +12,11 @@
 import '../styles/global.css';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
+import { withBase } from '../lib/paths.js';
 
 const {
   title,
-  description = 'Personal site of Klatsch187 — about me in charts, mini-games, and reviews.',
+  description = 'Personal field notes by Klatsch187 — travel, training, small games, and everyday discoveries.',
   activeNav,
 } = Astro.props;
 
@@ -33,7 +34,7 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : un
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <title>{fullTitle}</title>
-    <link rel="icon" href={`${import.meta.env.BASE_URL}favicon.svg`} type="image/svg+xml" />
+    <link rel="icon" href={withBase('/favicon.svg')} type="image/svg+xml" />
     {canonical && <link rel="canonical" href={canonical} />}
 
     {/* Social / link-preview cards. */}
@@ -46,20 +47,21 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : un
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
 
-    {/* Design-system fonts (Fraunces + Inter) are self-hosted via @fontsource
+    {/* Design-system fonts (Newsreader + Inter) are self-hosted via @fontsource
         imports at the top of global.css — no third-party font requests. */}
 
     {/* No-flash theme init: runs before paint, reads saved/system preference. */}
     <script is:inline>
       (function () {
+        var saved;
         try {
-          var saved = localStorage.getItem('theme');
-          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          var theme = saved || (prefersDark ? 'dark' : 'light');
-          document.documentElement.dataset.theme = theme;
+          saved = localStorage.getItem('theme');
         } catch (e) {
-          /* localStorage may be unavailable; default stays 'light' */
+          /* Fall back to the system preference when storage is blocked. */
         }
+        var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = saved === 'dark' || saved === 'light'
+          ? saved : (prefersDark ? 'dark' : 'light');
       })();
     </script>
 

@@ -17,10 +17,11 @@
  *
  * Run: `npm run import:coros`
  */
-import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { readFileSync, writeFileSync, renameSync, readdirSync, existsSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import FitParserPkg from 'fit-file-parser';
+import { mondayOf, isoDate as iso } from '../src/lib/training-dates.js';
 
 const FitParser = FitParserPkg.default || FitParserPkg;
 
@@ -32,26 +33,11 @@ const config = JSON.parse(readFileSync(join(dataDir, 'ironman-config.json'), 'ut
 
 const srcDir = resolve(repoRoot, process.argv[2] || process.env.COROS_DIR || 'coros-exports');
 
-const lookbackWeeks = config.lookbackWeeks ?? 20;
-const maxHr = config.targets?.maxHr ?? 190;
-
 // --- Discipline buckets (FIT `sport` enum, lower-cased by fit-file-parser) ---
 const bucketOf = (sport) =>
   sport === 'swimming' ? 'swim' : sport === 'cycling' ? 'bike' : sport === 'running' ? 'run' : null;
 // Intensity factor when a session has no HR, per sport.
 const DEFAULT_IF = { swim: 0.75, bike: 0.65, run: 0.8 };
-
-function mondayOf(d) {
-  const x = new Date(d);
-  const day = x.getDay();
-  x.setDate(x.getDate() + (day === 0 ? -6 : 1 - day));
-  x.setHours(0, 0, 0, 0);
-  return x;
-}
-const iso = (d) => {
-  const x = new Date(d);
-  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
-};
 
 // Parse one .FIT buffer into its session summaries (Promise-wrapped callback API).
 function parseFit(buffer) {
@@ -97,8 +83,8 @@ async function loadActivities() {
       activities.push({
         bucket,
         start: s.start_time || s.timestamp,
-        sec: s.total_timer_time || s.total_elapsed_time || 0,
-        dist: s.total_distance || 0, // metres (lengthUnit: 'm')
+        sec: s.total_timer_time ?? s.total_elapsed_time ?? 0,
+        dist: s.total_distance ?? 0, // metres (lengthUnit: 'm')
         hr: s.avg_heart_rate || null,
       });
     }
@@ -106,16 +92,23 @@ async function loadActivities() {
   return activities;
 }
 
-function aggregate(activities) {
+export function aggregate(activities, settings = config, now = new Date()) {
+  const lookbackWeeks = settings.lookbackWeeks ?? 20;
+  const maxHr = settings.targets?.maxHr ?? 190;
+  if (!Number.isInteger(lookbackWeeks) || lookbackWeeks < 1 || lookbackWeeks > 520) {
+    throw new Error('lookbackWeeks must be an integer between 1 and 520.');
+  }
+  if (!Number.isFinite(maxHr) || maxHr <= 0) throw new Error('maxHr must be positive.');
   // Seed a continuous run of weeks (oldest → newest) so the x-axis has no gaps.
-  const thisMonday = mondayOf(new Date());
+  const thisMonday = mondayOf(now);
   const byWeek = new Map();
   for (let i = 0; i < lookbackWeeks; i++) {
     const m = new Date(thisMonday);
-    m.setDate(m.getDate() - (lookbackWeeks - 1 - i) * 7);
+    m.setUTCDate(m.getUTCDate() - (lookbackWeeks - 1 - i) * 7);
     byWeek.set(iso(m), {
       weekStart: iso(m),
       hours: { swim: 0, bike: 0, run: 0 },
+      paceHours: { swim: 0, bike: 0, run: 0 },
       dist: { swim: 0, bike: 0, run: 0 },
       sessions: 0,
       load: 0,
@@ -126,18 +119,26 @@ function aggregate(activities) {
 
   const totals = { sessions: 0, movingSeconds: 0, distanceKm: { swim: 0, bike: 0, run: 0 } };
 
+  const seen = new Set();
   for (const a of activities) {
     const sport = a.bucket;
-    const key = iso(mondayOf(a.start));
+    const start = a.start == null ? NaN : new Date(a.start).getTime();
+    if (!Object.hasOwn(DEFAULT_IF, sport) || !Number.isFinite(start) || start > now.getTime() ||
+        !Number.isFinite(a.sec) || a.sec <= 0 || !Number.isFinite(a.dist) || a.dist < 0) continue;
+    const identity = `${sport}:${start}:${a.sec}:${a.dist}`;
+    if (seen.has(identity)) continue;
+    seen.add(identity);
+    const key = iso(mondayOf(start));
     const wk = byWeek.get(key);
     if (!wk) continue; // outside the lookback window
 
     const sec = a.sec || 0;
-    const hr = a.hr || null;
+    const hr = Number.isFinite(a.hr) && a.hr > 0 ? a.hr : null;
     const intensity = hr ? Math.max(0.5, Math.min(1, hr / maxHr)) : DEFAULT_IF[sport];
 
     const km = (a.dist || 0) / 1000;
     wk.hours[sport] += sec / 3600;
+    if (km > 0) wk.paceHours[sport] += sec / 3600;
     wk.dist[sport] += km;
     wk.sessions += 1;
     wk.load += (sec / 60) * intensity * 1.5;
@@ -160,6 +161,7 @@ function aggregate(activities) {
       bike: +w.dist.bike.toFixed(1),
       run: +w.dist.run.toFixed(2),
     },
+    paceHours: Object.fromEntries(Object.entries(w.paceHours).map(([sport, hours]) => [sport, +hours.toFixed(4)])),
     sessions: w.sessions,
     avgHr: w._hrTime ? Math.round(w._hrSum / w._hrTime) : null,
     load: Math.round(w.load),
@@ -192,6 +194,10 @@ async function main() {
   }
 
   const { weeks, totals } = aggregate(activities);
+  if (!totals.sessions) {
+    console.log('[import-coros] No valid sessions within the lookback window — keeping committed data.');
+    return;
+  }
 
   const out = {
     _README:
@@ -207,12 +213,16 @@ async function main() {
     totals,
     weeks,
   };
-  writeFileSync(outPath, JSON.stringify(out, null, 2) + '\n');
+  // Finish writing before replacing the previous successful import.
+  const temporaryPath = `${outPath}.tmp`;
+  writeFileSync(temporaryPath, JSON.stringify(out, null, 2) + '\n');
+  renameSync(temporaryPath, outPath);
   console.log(`[import-coros] Wrote ${weeks.length} weeks from ${totals.sessions} sessions to ${outPath}`);
 }
 
-main().catch((err) => {
-  // Don't break the workflow on a parse error — keep the last committed data.
-  console.warn(`[import-coros] WARNING: ${err.message}\n[import-coros] Keeping existing data file.`);
-  process.exit(0);
-});
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+  main().catch((err) => {
+    console.error(`[import-coros] ${err.message}\n[import-coros] Keeping existing data file.`);
+    process.exitCode = 1;
+  });
+}

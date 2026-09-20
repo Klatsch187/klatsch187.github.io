@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AboutSections from '../../components/AboutSections.astro';
+import { withBase } from '../../lib/paths.js';
+---
+<BaseLayout title="About" activeNav="about">
+  <section class="container page-index about-page-head">
+    <a class="text-link chapter-page__back" href={withBase('/')}>← All field notes</a>
+    <header class="section__head">
+      <p class="section__eyebrow">Behind the field notes</p>
+      <h1>About the <em>human.</em></h1>
+    </header>
+  </section>
+  <AboutSections />
+</BaseLayout>

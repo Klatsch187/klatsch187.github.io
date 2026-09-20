@@ -3,12 +3,17 @@
  * RadarChart — personal traits as a spider chart (Chart.js).
  * Driven by src/data/traits.json. Recolors on light/dark toggle.
  */
+import traits from '../../data/traits.json';
 ---
 <figure class="chart-card card">
   <div class="chart-card__body">
     <canvas id="radar-chart" aria-label="Radar chart of self-rated personal traits" role="img"></canvas>
   </div>
-  <figcaption class="chart-card__cap">Strengths and weaknesses, scored out of 10 — objectivity not guaranteed.</figcaption>
+  <figcaption class="chart-card__cap">Strengths and weaknesses, scored out of {traits.max} — objectivity not guaranteed.</figcaption>
+  <details class="chart-card__cap">
+    <summary>View trait scores</summary>
+    <ul>{traits.axes.map((axis) => <li>{axis.trait}: {axis.value} / {traits.max}</li>)}</ul>
+  </details>
 </figure>
 
 <style>

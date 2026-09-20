@@ -22,6 +22,7 @@ const dateLabel = new Intl.DateTimeFormat('en', {
   year: 'numeric',
   month: 'short',
   day: 'numeric',
+  timeZone: 'UTC',
 }).format(data.date);
 ---
 <article
@@ -45,7 +46,7 @@ const dateLabel = new Intl.DateTimeFormat('en', {
       </span>
     </div>
 
-    <h3 class="review__title">{data.title}</h3>
+    <h2 class="review__title">{data.title}</h2>
     {data.summary && <p class="review__summary">{data.summary}</p>}
 
     <div class="review__text">
@@ -67,9 +68,9 @@ const dateLabel = new Intl.DateTimeFormat('en', {
   .review { display: flex; flex-direction: column; overflow: hidden; }
   .review__media { aspect-ratio: 5 / 3; background: var(--color-surface-2); }
   .review__media img { width: 100%; height: 100%; object-fit: cover; }
-  .review__body { padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
+  .review__body { padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-3); flex: 1; }
   .review__meta { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-  .review__cat { cursor: default; }
+  .review__cat { cursor: default; border: 0; background: transparent; padding: 0; font-size: 10px; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: .1em; color: var(--color-olive); }
   .review__stars { display: inline-flex; align-items: center; gap: 1px; font-size: var(--text-sm); }
   .star--full { color: var(--color-warning); }
   .star--half {
@@ -81,13 +82,13 @@ const dateLabel = new Intl.DateTimeFormat('en', {
   }
   .star--empty { color: var(--color-border); }
   .review__rating-num { margin-left: var(--space-1); color: var(--color-text-muted); font-weight: 600; }
-  .review__title { margin: 0; font-size: var(--text-lg); }
+  .review__title { margin: 0; font-size: 1.65rem; font-weight: 450; }
   .review__summary { margin: 0; color: var(--color-text); font-style: italic; }
   .review__text { color: var(--color-text-muted); font-size: var(--text-sm); }
   .review__text :global(p) { margin: 0 0 var(--space-2); }
   .review__foot {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    gap: var(--space-2); margin-top: auto; padding-top: var(--space-2);
+    gap: var(--space-2); margin-top: auto; padding-top: var(--space-3); border-top: 1px solid var(--color-border);
     color: var(--color-text-muted); font-size: var(--text-xs);
   }
   .review__tags { display: flex; flex-wrap: wrap; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }

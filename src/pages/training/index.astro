@@ -1,0 +1,50 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import IronmanTraining from '../../components/charts/IronmanTraining.astro';
+import trainingConfig from '../../data/ironman-config.json';
+import { withBase } from '../../lib/paths.js';
+const raceDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' })
+  .format(new Date(trainingConfig.race.date));
+---
+<BaseLayout title="Training" activeNav="training" description="Swim, bike, and run training, with an Ironman finish-time projection from imported workouts.">
+  <section class="section container page-index chapter-page">
+    <a class="text-link chapter-page__back" href={withBase('/')}>← All field notes</a>
+    <header class="section__head">
+      <p class="section__eyebrow">02 / On the move</p>
+      <h1>The long<br /><em>way round.</em></h1>
+      <p class="section__lead">Swim. Bike. Run. Tracking the work behind a {trainingConfig.goalFinish} Ironman goal, one session at a time.</p>
+      <dl class="race-plan" aria-label="Planned race">
+        <div>
+          <dt>Race</dt>
+          <dd><a href={trainingConfig.race.url}>{trainingConfig.race.name} <span aria-hidden="true">↗</span></a></dd>
+        </div>
+        <div>
+          <dt>Race day</dt>
+          <dd><time datetime={trainingConfig.race.date}>{raceDate}</time></dd>
+        </div>
+        <div>
+          <dt>Location</dt>
+          <dd>{trainingConfig.race.location}</dd>
+        </div>
+      </dl>
+    </header>
+    <div id="ironman" class="chapter-page__content"><IronmanTraining /></div>
+    <div class="chapter-page__foot">
+      <span>Finish estimates are based on the imported training paces.</span>
+      <a class="text-link" href={withBase('/games/')}>Next: Off script <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .race-plan { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 20px 32px; margin: 28px 0 0; }
+  .race-plan dt { margin-bottom: 6px; color: var(--color-text-muted); font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: .12em; }
+  .race-plan dd { margin: 0; font-size: 14px; }
+  .race-plan a { color: var(--color-text); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--color-border-strong); }
+  .race-plan a:hover { color: var(--color-accent); }
+  @media (max-width: 640px) {
+    .race-plan { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .race-plan > div:first-child { grid-column: 1 / -1; }
+  }
+  @media (max-width: 360px) { .race-plan { grid-template-columns: 1fr; } }
+</style>

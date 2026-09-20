@@ -30,9 +30,9 @@ export function formatHMS(seconds) {
 
 /** seconds → "H:MM" (for compact axis ticks). */
 export function formatHM(seconds) {
-  const sec = Math.max(0, Math.round(seconds));
-  const h = Math.floor(sec / 3600);
-  const m = Math.round((sec % 3600) / 60);
+  const minutes = Math.max(0, Math.round(seconds / 60));
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
   return `${h}:${String(m).padStart(2, '0')}`;
 }
 
@@ -49,19 +49,24 @@ export function formatSignedMin(seconds) {
 const DISCIPLINES = ['swim', 'bike', 'run'];
 
 /**
- * Distance-weighted average speed (km/h) per discipline over the most recent
+ * Total distance divided by total moving time (km/h) over the most recent
  * `windowWeeks` weeks. Returns null for a discipline with no logged volume.
  * @param {Array} weeks oldest→newest week records with {hours, distanceKm}
  */
-export function disciplineSpeeds(weeks, windowWeeks) {
-  const window = weeks.slice(-windowWeeks);
+export function disciplineSpeeds(weeks, windowWeeks = 6) {
+  const count = Number.isInteger(windowWeeks) && windowWeeks > 0 ? windowWeeks : 6;
+  const window = weeks.slice(-count);
   const speeds = {};
   for (const d of DISCIPLINES) {
     let dist = 0;
     let hours = 0;
     for (const w of window) {
-      dist += w.distanceKm?.[d] ?? 0;
-      hours += w.hours?.[d] ?? 0;
+      const km = w.distanceKm?.[d];
+      const duration = w.paceHours?.[d] ?? w.hours?.[d];
+      // A time-only workout contributes to volume, but cannot supply a pace.
+      if (!Number.isFinite(km) || km <= 0 || !Number.isFinite(duration) || duration <= 0) continue;
+      dist += km;
+      hours += duration;
     }
     speeds[d] = hours > 0 ? dist / hours : null;
   }
@@ -76,7 +81,11 @@ export function disciplineSpeeds(weeks, windowWeeks) {
 export function projectFinish(speeds, config) {
   const dist = config.raceDistanceKm;
   const factors = config.model.paceFactors;
-  if (DISCIPLINES.some((d) => !speeds[d] || speeds[d] <= 0)) return null;
+  if (DISCIPLINES.some((d) =>
+    !Number.isFinite(speeds[d]) || speeds[d] <= 0 ||
+    !Number.isFinite(dist?.[d]) || dist[d] <= 0 ||
+    !Number.isFinite(factors?.[d]) || factors[d] <= 0
+  )) return null;
 
   // race pace = factor × training pace  ⇒  race speed = training speed / factor
   const legSec = (d) => (dist[d] / (speeds[d] / factors[d])) * 3600;
@@ -85,6 +94,7 @@ export function projectFinish(speeds, config) {
   const run = legSec('run');
 
   const transSec = (config.model.transitionMinutes ?? 8) * 60;
+  if (!Number.isFinite(transSec) || transSec < 0) return null;
   const T1 = transSec * 0.45; // swim → bike (wetsuit strip)
   const T2 = transSec * 0.55; // bike → run
 

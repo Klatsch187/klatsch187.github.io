@@ -13,14 +13,22 @@
  * gauge and anatomy bar are computed here at build time (pure numbers) and
  * coloured via CSS variables, so they re-theme with no JS.
  */
-import data from '../../data/ironman-training.json';
-import { summarize, formatHMS, formatSignedMin } from '../../lib/ironman.js';
+import trainingData from '../../data/ironman-training.json';
+import config from '../../data/ironman-config.json';
+import { summarize, projectionTrend, formatHMS, formatHM, formatSignedMin } from '../../lib/ironman.js';
+import { raceCountdown } from '../../lib/training-dates.js';
+
+// Settings take effect immediately, without re-importing workouts.
+const data = { ...trainingData, ...config };
 
 const weeks = data.weeks ?? [];
 const isPlaceholder = data.source === 'placeholder';
 const s = summarize(weeks, data);
 const hasProjection = !!s.current;
 const goalLabel = formatHMS(s.goalSeconds);
+const lastTrainingWeek = weeks.filter((w) => w.sessions > 0).at(-1)?.weekStart;
+const weeklyProjection = projectionTrend(weeks, data);
+const dateLabel = (value) => new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value));
 
 // Low-data caveat: count, per discipline, how many weeks in the pace window
 // actually have volume. One long ride ≠ a bike pace you can trust for 180 km.
@@ -69,8 +77,6 @@ if (hasProjection) {
     redPath: arcPath(90, 0), // over-goal (right) half
     needle: { x: nx, y: ny },
     goalTick: { x1: polar(90, R - 18)[0], y1: polar(90, R - 18)[1], x2: polar(90, R + 6)[0], y2: polar(90, R + 6)[1] },
-    minLabel: formatHMS(GMIN),
-    maxLabel: formatHMS(GMAX),
   };
 
   // ---- SUPPORTING race-anatomy bar (time scale up to max(total, goal)) ----
@@ -90,6 +96,15 @@ if (hasProjection) {
 }
 ---
 <div class="im card">
+  <p class="im__sub">
+    {lastTrainingWeek ? `Training through the week of ${dateLabel(lastTrainingWeek)}.` : 'No workouts imported yet.'}
+    {' '}{data.generatedAt ? `Last import: ${dateLabel(data.generatedAt)}.` : ''}
+    <span id="im-stale" data-training-week={lastTrainingWeek} hidden> These workouts are over two weeks old; this projection describes the imported training, not current fitness.</span>
+  </p>
+  <p class="im__sub">
+    <span id="im-countdown" data-race-date={data.race?.date}>{raceCountdown(data.race?.date)}</span>
+    <strong> {data.race?.name}</strong>
+  </p>
   {isPlaceholder && (
     <p class="placeholder-note im__note">
       🏊 🚴 🏃 Placeholder data. Import your COROS workouts (see the README) to
@@ -106,8 +121,8 @@ if (hasProjection) {
 
   {!hasProjection ? (
     <p class="im__empty">
-      Not enough recent training data to project a finish time — the model needs
-      swim, bike, and run volume within the last {data.model?.paceWindowWeeks ?? 6} weeks.
+      Not enough training data to project a finish time — the model needs
+      swim, bike, and run distances and durations within the latest {data.model?.paceWindowWeeks ?? 6} imported weeks.
     </p>
   ) : (
     <>
@@ -122,47 +137,42 @@ if (hasProjection) {
             <line class="g-goal" x1={hero.goalTick.x1} y1={hero.goalTick.y1} x2={hero.goalTick.x2} y2={hero.goalTick.y2} />
             <line class="g-needle" x1={CX} y1={CY} x2={hero.needle.x} y2={hero.needle.y} />
             <circle class="g-hub" cx={CX} cy={CY} r="6" />
-            <text class="g-end" x="18" y="128">{hero.minLabel.slice(0, 4)}</text>
-            <text class="g-end g-end--r" x="202" y="128">{hero.maxLabel.slice(0, 5)}</text>
+            <text class="g-end" x="18" y="128">{formatHM(GMIN)}</text>
+            <text class="g-end g-end--r" x="202" y="128">{formatHM(GMAX)}</text>
           </svg>
-          <p class="im__gauge-cap">Goal <strong>{goalLabel}</strong> (sub-12) — the red line</p>
+          <p class="im__gauge-cap">Goal <strong>{goalLabel}</strong> — the center mark</p>
         </div>
 
         <div class="im__headline">
           <p class="im__label">Projected finish</p>
           <p class="im__time">{hero.time}</p>
           <p class={`im__delta ${hero.good ? 'is-good' : 'is-behind'}`}>
-            {hero.good ? '✅' : '⏳'} {hero.delta} {hero.good ? 'under sub-12' : 'to sub-12'}
+            {hero.good ? '✅' : '⏳'} {hero.delta} versus the {goalLabel} goal
           </p>
-
           <div class="im__meter"
             role="progressbar" aria-valuenow={hero.progress} aria-valuemin="0" aria-valuemax="100"
-            aria-label={`${hero.progress}% of the way from your starting projection to sub-12`}>
+            aria-label={`${hero.progress}% of the way from your starting projection to the ${goalLabel} goal`}>
             <div class="im__meter-fill" style={`width:${hero.progress}%`}></div>
           </div>
           <p class="im__meter-cap">
             {hero.progress >= 100
-              ? 'Projected under your sub-12 goal 🎉'
-              : `${hero.progress}% of the gap from your start to sub-12 closed`}
+              ? 'Projected at or under your goal 🎉'
+              : `${hero.progress}% of the gap from your start to your goal closed`}
           </p>
 
-          <p class="im__sub">
-            <span id="im-countdown" data-race-date={data.race?.date}>Counting down to</span>
-            <strong> {data.race?.name}</strong>
-          </p>
         </div>
       </div>
 
       {/* ---------- SUPPORTING: race anatomy ---------- */}
       <section class="im__anatomy" aria-label="Projected race anatomy">
-        <h4 class="im__h4">Projected race anatomy</h4>
+        <h2 class="im__h4">Projected race anatomy</h2>
         <div class="im__bar">
           {anatomy.segments.map((seg) => (
             <div class={`im__seg im__seg--${seg.key}`} style={`width:${seg.pct}%`}
               title={`${seg.label}: ${seg.time}`}></div>
           ))}
           <div class="im__goal-marker" style={`left:${anatomy.goalLeft}%`} aria-hidden="true">
-            <span class="im__goal-flag">sub-12</span>
+            <span class="im__goal-flag">{goalLabel}</span>
           </div>
         </div>
         <ul class="im__legend">
@@ -177,10 +187,10 @@ if (hasProjection) {
 
       {/* ---------- SUPPORTING: journey ---------- */}
       <figure class="im__journey">
-        <figcaption class="im__h4">Projected finish by week → the journey to sub-12</figcaption>
+        <figcaption class="im__h4">Projected finish by week → the journey to {goalLabel}</figcaption>
         <div class="im__canvas-wrap">
           <canvas id="im-journey" role="img"
-            aria-label="Line chart of projected finish time per training week, trending toward the sub-12 goal"></canvas>
+            aria-label={`Line chart of projected finish time per training week against the ${goalLabel} goal`}></canvas>
         </div>
       </figure>
 
@@ -190,7 +200,7 @@ if (hasProjection) {
   {/* ---------- AUXILIARY (demoted) — shown whenever any training exists ---------- */}
   {hasAnyTraining && (
       <section class="im__aux" aria-label="Training detail">
-        <h4 class="im__aux-title">Training detail <span>· volume &amp; heart rate</span></h4>
+        <h2 class="im__aux-title">Training detail <span>· volume &amp; heart rate</span></h2>
         <div class="im__aux-grid">
           <figure class="im__aux-chart">
             <figcaption>Weekly hours by discipline</figcaption>
@@ -205,14 +215,36 @@ if (hasProjection) {
             </div>
           </figure>
         </div>
+        <details class="im__data">
+          <summary>View weekly training data</summary>
+          <div class="im__table-wrap" tabindex="0" role="region" aria-label="Weekly training data">
+            <table>
+              <caption>Imported weekly totals and estimated finish times</caption>
+              <thead><tr><th scope="col">Week of</th><th scope="col">Swim (h)</th><th scope="col">Bike (h)</th><th scope="col">Run (h)</th><th scope="col">Projected finish</th><th scope="col">Avg HR</th></tr></thead>
+              <tbody>{weeks.map((week, index) => <tr>
+                <th scope="row">{dateLabel(week.weekStart)}</th>
+                <td>{week.hours.swim}</td><td>{week.hours.bike}</td><td>{week.hours.run}</td>
+                <td>{weeklyProjection[index].finishSeconds == null ? 'Insufficient data' : formatHMS(weeklyProjection[index].finishSeconds)}</td>
+                <td>{week.avgHr ?? '—'}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+        </details>
       </section>
   )}
 </div>
 
 <style>
-  .im { padding: var(--space-5); display: grid; gap: var(--space-6); }
+  .im { padding: var(--space-5); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+  .im > *, .im__aux-chart { min-width: 0; }
   .im__note { margin: 0; }
   .im__empty { color: var(--color-text-muted); margin: 0; }
+  .im__data { margin-top: var(--space-4); font-size: var(--text-sm); }
+  .im__data summary { cursor: pointer; }
+  .im__table-wrap { overflow-x: auto; margin-top: var(--space-3); }
+  .im__data table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  .im__data th, .im__data td { padding: var(--space-2); text-align: left; border-bottom: 1px solid var(--color-border); }
+  .im__data caption { text-align: left; color: var(--color-text-muted); }
   .im__h4 { margin: 0 0 var(--space-3); font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.07em; color: var(--color-text-muted); }
 
   /* ---- HERO ---- */
@@ -287,15 +319,19 @@ if (hasProjection) {
     BarController, BarElement,
     LineController, LineElement, PointElement,
     LinearScale, CategoryScale,
-    Filler, Tooltip,
+    Filler, Tooltip, Legend,
   } from 'chart.js';
-  import data from '../../data/ironman-training.json';
+  import trainingData from '../../data/ironman-training.json';
+  import config from '../../data/ironman-config.json';
+  import { raceCountdown } from '../../lib/training-dates.js';
   import { cssVar, vizPalette, withAlpha, onThemeChange } from '../../lib/chartTheme.js';
   import { projectionTrend, parseHMS, formatHM, formatHMS } from '../../lib/ironman.js';
 
+  const data = { ...trainingData, ...config };
+
   Chart.register(
     BarController, BarElement, LineController, LineElement, PointElement,
-    LinearScale, CategoryScale, Filler, Tooltip
+    LinearScale, CategoryScale, Filler, Tooltip, Legend
   );
 
   const weeks = data.weeks ?? [];
@@ -304,13 +340,12 @@ if (hasProjection) {
   // lead-in phrase so past/today cases read as real sentences.
   const countdownEl = document.getElementById('im-countdown');
   if (countdownEl?.dataset.raceDate) {
-    const race = new Date(countdownEl.dataset.raceDate + 'T00:00:00');
-    const days = Math.ceil((race - new Date()) / 86400000);
-    countdownEl.textContent =
-      days > 1 ? `${days} days to` :
-      days === 1 ? '1 day to' :
-      days === 0 ? 'Today is race day:' :
-      'Raced at';
+    countdownEl.textContent = raceCountdown(countdownEl.dataset.raceDate);
+  }
+  const staleEl = document.getElementById('im-stale');
+  if (staleEl?.dataset.trainingWeek) {
+    const weekEnd = Date.parse(`${staleEl.dataset.trainingWeek}T00:00:00Z`) + 7 * 86400000;
+    staleEl.hidden = Date.now() - weekEnd <= 14 * 86400000;
   }
 
   // Week labels "Mar 3" (parse as local to avoid TZ drift).
@@ -350,7 +385,7 @@ if (hasProjection) {
             borderWidth: 2,
           },
           {
-            label: 'Sub-12 goal',
+            label: `Goal ${formatHMS(goalSec)}`,
             data: labels.map(() => goalSec),
             borderColor: danger,
             borderDash: [6, 5],

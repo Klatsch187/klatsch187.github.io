@@ -20,16 +20,17 @@
   cursor: pointer;
   user-select: none;
   color: #fff;
-  transition: background 120ms ease;
+  /* The green signal must appear immediately when timing starts. */
+  transition: none;
   background: var(--color-surface-2);
 }
 .rt__stage:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
 
 .rt__stage[data-state='idle']    { background: #334155; }
 .rt__stage[data-state='waiting'] { background: #b91c1c; cursor: progress; }
-.rt__stage[data-state='ready']   { background: #16a34a; cursor: pointer; }
+.rt__stage[data-state='ready']   { background: #15803d; cursor: pointer; }
 .rt__stage[data-state='result']  { background: #4f46e5; }
-.rt__stage[data-state='tooSoon'] { background: #d97706; }
+.rt__stage[data-state='tooSoon'] { background: #92400e; }
 
 .rt__big { font-size: var(--text-3xl); font-weight: 800; margin: 0 0 var(--space-2); }
 .rt__sub { font-size: var(--text-lg); margin: 0; opacity: 0.95; }

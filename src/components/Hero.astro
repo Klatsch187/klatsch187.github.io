@@ -1,143 +1,74 @@
 ---
-/**
- * Hero — editorial masthead for the About page. Driven by src/data/profile.json.
- * Serif display name, a dateline eyebrow, a justified standfirst with a
- * drop-cap, and a hairline-divided spec list of quick-facts. Elements carry
- * `data-fx-rise` so they fade/rise in a staggered cascade on load
- * (gated by `.scroll-fx`; static otherwise).
- */
+import { Image } from 'astro:assets';
 import profile from '../data/profile.json';
+import countries from '../data/countries-visited.json';
+import { withBase } from '../lib/paths.js';
+import stillLife from '../assets/field-notes/hero.png';
+
+const countryCount = new Set(countries.visited.map((country) => country.code)).size;
 ---
-<header class="hero">
-  <div class="container hero__inner">
-    <p class="hero__dateline" data-fx-rise style="--fx-i: 0">
-      <span>{profile.location}</span>
-      <span class="hero__mark" aria-hidden="true">{profile.avatarEmoji}</span>
-    </p>
-
-    <h1 class="hero__name" data-fx-rise style="--fx-i: 1">{profile.name}</h1>
-    <p class="hero__tagline" data-fx-rise style="--fx-i: 2">{profile.tagline}</p>
-
-    <div class="hero__grid">
-      <p class="hero__standfirst" data-fx-rise style="--fx-i: 3">{profile.intro}</p>
-
-      <dl class="hero__facts" data-fx-rise style="--fx-i: 4">
-        {
-          profile.quickFacts.map((f) => (
-            <div class="hero__fact">
-              <dt>{f.label}</dt>
-              <dd>{f.value}</dd>
-            </div>
-          ))
-        }
-      </dl>
+<header class="hero container">
+  <div class="hero__layout">
+    <div class="hero__copy">
+      <p class="hero__dateline" data-fx-rise style="--fx-i: 0">{profile.hero.dateline}</p>
+      <h1 class="hero__headline" data-fx-rise style="--fx-i: 1">
+        {profile.hero.headline}<br /><em>{profile.hero.emphasis}</em>
+      </h1>
+      <p class="hero__intro" data-fx-rise style="--fx-i: 2">{profile.intro}</p>
+      <div class="hero__actions" data-fx-rise style="--fx-i: 3">
+        <a class="btn btn--primary" href="#field-notes">Explore the field notes <span aria-hidden="true">→</span></a>
+        <a class="text-link" href={withBase('/about/')}>About me <span aria-hidden="true">↗</span></a>
+      </div>
     </div>
-
-    <ul class="hero__links" data-fx-rise style="--fx-i: 5">
-      {
-        profile.links.map((l) => (
-          <li>
-            <a href={l.url}>{l.label} <span aria-hidden="true">→</span></a>
-          </li>
-        ))
-      }
-    </ul>
+    <div class="hero__art" data-fx-rise style="--fx-i: 2">
+      <Image src={stillLife} alt="" widths={[480, 800, 1200, 1536]}
+        sizes="(max-width: 760px) 100vw, (max-width: 1440px) 58vw, 820px"
+        format="webp" quality={85} loading="eager" fetchpriority="high" class="hero__image" />
+    </div>
+  </div>
+  <div class="hero__index" aria-label="At a glance">
+    <p><strong>{countryCount}</strong> countries visited</p>
+    <p>Swim · bike · run</p>
+    <p>Small games, big distractions</p>
   </div>
 </header>
 
 <style>
-  .hero {
-    padding-block: var(--space-8) var(--space-7);
-    border-bottom: 1px solid var(--color-border);
+  .hero__layout { display: grid; grid-template-columns: .94fr 1.06fr; align-items: center; min-height: 540px; padding-block: 38px 30px; }
+  .hero__copy { position: relative; z-index: 1; padding-bottom: 30px; }
+  .hero__dateline { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: .23em; margin-bottom: 32px; color: var(--color-text-muted); }
+  .hero__headline { font-size: clamp(5.25rem, 10.4vw, 9rem); font-weight: 450; line-height: .96; letter-spacing: -.025em; overflow-wrap: normal; margin: 0; }
+  .hero__headline em { font-weight: 400; letter-spacing: -.03em; }
+  .hero__intro { max-width: 33ch; font-size: clamp(1rem, 1.5vw, 1.25rem); line-height: 1.55; margin: 30px 0; }
+  .hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 22px 30px; }
+  .hero__actions .btn { padding: 14px 24px; font-size: 14px; font-weight: 500; gap: 28px; }
+  .hero__actions .text-link { font-size: 14px; }
+  .hero__art { position: relative; min-width: 0; margin-left: -28px; margin-right: -24px; }
+  .hero__image { width: 100%; height: auto; }
+  :global(:root[data-theme='dark']) .hero__image { filter: brightness(.87); }
+  .hero__index { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--color-border-strong); padding-block: 13px; }
+  .hero__index p { margin: 0; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 9px; padding: 7px 16px; font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: .13em; color: var(--color-text); text-align: center; }
+  .hero__index p + p { border-left: 1px solid var(--color-border); }
+  @media (max-width: 1000px) {
+    .hero__layout { min-height: 470px; }
+    .hero__headline { font-size: clamp(5.25rem, 10.5vw, 7rem); }
+    .hero__index p { letter-spacing: .06em; padding-inline: 10px; }
   }
-  .hero__inner { max-width: 960px; }
-  .hero__dateline {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin: 0 0 var(--space-5);
-    padding-bottom: var(--space-3);
-    border-bottom: 1px solid var(--color-border);
-    font-variant: all-small-caps;
-    letter-spacing: 0.18em;
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
+  @media (max-width: 760px) {
+    .hero__layout { grid-template-columns: 1fr; padding-block: 35px 20px; }
+    .hero__copy { padding-bottom: 0; }
+    .hero__dateline { font-size: 10px; margin-bottom: 26px; }
+    .hero__headline { font-size: clamp(4.75rem, 16vw, 7.5rem); }
+    .hero__intro { margin-block: 23px; max-width: 36ch; }
+    .hero__art { width: min(100%, 600px); margin: 8px auto 0; }
+    .hero__index p { font-size: 9px; gap: 5px; padding-inline: 8px; }
   }
-  .hero__mark { font-size: 1.2rem; letter-spacing: 0; }
-  .hero__name {
-    font-family: var(--font-serif);
-    font-size: clamp(3rem, 9vw, 6rem);
-    line-height: 0.98;
-    margin: 0;
-    letter-spacing: -0.03em;
-  }
-  /* This masthead name has no accent rule under it (only section heads do). */
-  .hero__name::after { content: none; }
-  .hero__tagline {
-    font-family: var(--font-serif);
-    font-style: italic;
-    font-size: var(--text-xl);
-    color: var(--color-text-muted);
-    margin: var(--space-3) 0 var(--space-6);
-  }
-  .hero__grid {
-    display: grid;
-    grid-template-columns: 1.4fr 1fr;
-    gap: var(--space-7);
-    align-items: start;
-  }
-  .hero__standfirst {
-    font-size: var(--text-lg);
-    line-height: 1.6;
-    margin: 0;
-    max-width: 46ch;
-  }
-  .hero__standfirst::first-letter {
-    font-family: var(--font-serif);
-    font-size: 3.2em;
-    font-weight: 600;
-    float: left;
-    line-height: 0.78;
-    padding: 0.05em 0.12em 0 0;
-    color: var(--color-accent);
-  }
-  .hero__facts { margin: 0; }
-  .hero__fact {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-4);
-    padding: var(--space-2) 0;
-    border-bottom: 1px solid var(--color-border);
-  }
-  .hero__fact:first-child { border-top: 1px solid var(--color-border); }
-  .hero__fact dt {
-    font-variant: all-small-caps;
-    letter-spacing: 0.1em;
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
-  .hero__fact dd {
-    margin: 0;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    text-align: right;
-  }
-  .hero__links {
-    list-style: none;
-    margin: var(--space-7) 0 0;
-    padding: 0;
-    display: flex;
-    gap: var(--space-5);
-    flex-wrap: wrap;
-  }
-  .hero__links a {
-    font-weight: 600;
-    border-bottom: 2px solid var(--color-accent);
-    padding-bottom: 2px;
-  }
-  .hero__links a:hover { text-decoration: none; color: var(--color-accent); }
-
-  @media (max-width: 720px) {
-    .hero__grid { grid-template-columns: 1fr; gap: var(--space-5); }
+  @media (max-width: 420px) {
+    .hero__actions { gap: 20px; }
+    .hero__actions .btn { padding: 12px 16px; font-size: 12px; gap: 16px; }
+    .hero__actions .text-link { font-size: 12px; }
+    .hero__index { grid-template-columns: 1fr; padding-block: 2px; }
+    .hero__index p { font-size: 10px; padding-block: 11px; }
+    .hero__index p + p { border-left: 0; border-top: 1px solid var(--color-border); }
   }
 </style>

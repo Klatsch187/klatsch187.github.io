@@ -22,7 +22,7 @@ export const games = [
     description: 'Wait for green, then click as fast as you can. Measures your reflexes in milliseconds.',
     thumbnail: '/images/games/reaction-time.svg',
     tags: ['reflex', 'timing', 'solo'],
-    accent: '#0ea5e9',
+    accent: 'var(--color-accent)',
   },
   {
     id: 'memory-match',
@@ -30,7 +30,7 @@ export const games = [
     description: 'Flip tiles and find the emoji pairs in as few moves as you can.',
     thumbnail: '/images/games/memory-match.svg',
     tags: ['memory', 'solo'],
-    accent: '#7c3aed',
+    accent: 'var(--color-olive)',
   },
   // 👉 Add more games here: one entry + a src/games/<id>/game.js module.
 ];

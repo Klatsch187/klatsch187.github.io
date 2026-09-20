@@ -1,20 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240" role="img" aria-label="Memory Match game thumbnail">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#7c3aed"/>
-      <stop offset="1" stop-color="#db2777"/>
-    </linearGradient>
-  </defs>
-  <rect width="400" height="240" fill="url(#g)"/>
-  <g fill="#ffffff" fill-opacity="0.18">
-    <rect x="118" y="52" width="52" height="52" rx="8"/>
-    <rect x="178" y="52" width="52" height="52" rx="8"/>
-    <rect x="238" y="52" width="52" height="52" rx="8"/>
-    <rect x="118" y="112" width="52" height="52" rx="8"/>
-    <rect x="238" y="112" width="52" height="52" rx="8"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240">
+  <rect width="400" height="240" fill="#69704c"/>
+  <path d="M0 40h400M0 200h400M40 0v240M360 0v240" stroke="#858d69" stroke-width="1"/>
+  <g fill="#414832" opacity=".4">
+    <rect x="90" y="44" width="66" height="77" rx="4"/><rect x="170" y="44" width="66" height="77" rx="4"/><rect x="250" y="44" width="66" height="77" rx="4"/>
+    <rect x="90" y="135" width="66" height="77" rx="4"/><rect x="170" y="135" width="66" height="77" rx="4"/><rect x="250" y="135" width="66" height="77" rx="4"/>
   </g>
-  <text x="204" y="151" font-family="system-ui, sans-serif" font-size="34" text-anchor="middle">🦊</text>
-  <text x="144" y="91" font-family="system-ui, sans-serif" font-size="34" text-anchor="middle">🦊</text>
-  <text x="200" y="205" font-family="system-ui, sans-serif" font-size="22" font-weight="700"
-        text-anchor="middle" fill="#ffffff">Memory Match</text>
+  <g fill="#f5f0e3">
+    <rect x="86" y="39" width="66" height="77" rx="4"/><rect x="166" y="39" width="66" height="77" rx="4"/><rect x="246" y="39" width="66" height="77" rx="4"/>
+    <rect x="86" y="130" width="66" height="77" rx="4"/><rect x="166" y="130" width="66" height="77" rx="4"/><rect x="246" y="130" width="66" height="77" rx="4"/>
+  </g>
+  <g fill="#c8401f">
+    <path d="m119 55 6 15 16 7-16 6-6 16-6-16-16-6 16-7z"/>
+    <path d="m279 146 6 15 16 7-16 6-6 16-6-16-16-6 16-7z"/>
+  </g>
+  <g fill="none" stroke="#b3ad96">
+    <rect x="174" y="47" width="50" height="61" rx="2"/><path d="m183 77 16-21 16 21-16 22z"/>
+    <rect x="254" y="47" width="50" height="61" rx="2"/><path d="m263 77 16-21 16 21-16 22z"/>
+    <rect x="94" y="138" width="50" height="61" rx="2"/><path d="m103 168 16-21 16 21-16 22z"/>
+    <rect x="174" y="138" width="50" height="61" rx="2"/><path d="m183 168 16-21 16 21-16 22z"/>
+  </g>
 </svg>

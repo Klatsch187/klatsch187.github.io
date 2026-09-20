@@ -5,19 +5,21 @@
    ========================================================================== */
 
 /* Self-hosted variable fonts (no third-party requests). `opsz` builds carry
-   the optical-size + weight axes Fraunces' display sizes rely on. */
-@import '@fontsource-variable/fraunces/opsz.css';
-@import '@fontsource-variable/fraunces/opsz-italic.css';
+   the optical-size + weight axes Newsreader uses for display and text. */
+@import '@fontsource-variable/newsreader/opsz.css';
+@import '@fontsource-variable/newsreader/opsz-italic.css';
 @import '@fontsource-variable/inter/opsz.css';
 
 :root {
-  /* ---- Color palette (light mode) — "Editorial Swiss": paper & ink ---- */
-  --color-bg: #fcfbf8;
-  --color-surface: #ffffff;
-  --color-surface-2: #f4f1ea;
-  --color-border: #e4ded2;
-  --color-text: #16140f;
-  --color-text-muted: #6b6457;
+  /* ---- Color palette (light mode) — "Field Notes": paper & ink ---- */
+  --color-bg: #f5f2ea;
+  --color-surface: #f8f5ee;
+  --color-surface-2: #ece8df;
+  --color-border: #dedbcf;
+  --color-border-strong: #c8c6b8;
+  --color-text: #191d14;
+  --color-text-muted: #666857;
+  --color-olive: #666c46;
   --color-accent: #c8401f;        /* single vermilion ink accent */
   --color-accent-strong: #9e3417;
   --color-accent-contrast: #fffaf5;
@@ -46,7 +48,7 @@
   /* ---- Typography — grotesque body, serif display ---- */
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     Roboto, Helvetica, Arial, sans-serif;
-  --font-serif: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+  --font-serif: 'Newsreader Variable', Georgia, 'Times New Roman', serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
     monospace;
   --text-xs: 0.75rem;
@@ -66,16 +68,18 @@
   --shadow-sm: none;
   --shadow: 0 1px 0 rgba(20, 18, 12, 0.04);
   --shadow-lg: 0 2px 0 rgba(20, 18, 12, 0.06);
-  --container: 1080px;
+  --container: 1440px;
   --transition: 160ms ease;
 }
 
-/* Dark mode overrides — "Editorial Swiss" ink. Applied when <html data-theme="dark">. */
+/* Dark mode overrides — "Field Notes" ink. Applied when <html data-theme="dark">. */
 :root[data-theme='dark'] {
-  --color-bg: #15130f;
-  --color-surface: #1c1a15;
-  --color-surface-2: #24211a;
-  --color-border: #332f26;
+  --color-bg: #191c15;
+  --color-surface: #20241c;
+  --color-surface-2: #292e23;
+  --color-border: #383e30;
+  --color-border-strong: #535b46;
+  --color-olive: #b0b994;
   --color-text: #f3efe6;
   --color-text-muted: #a89f8d;
   --color-accent: #e8633f;
@@ -106,6 +110,11 @@
   box-sizing: border-box;
 }
 
+/* Component display rules must not reveal filtered or otherwise hidden UI. */
+[hidden]:not([hidden='until-found']) { display: none !important; }
+
+figure { margin: 0; }
+
 html {
   scroll-behavior: smooth;
 }
@@ -129,6 +138,7 @@ body {
   line-height: var(--leading);
   color: var(--color-text);
   background: var(--color-bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' opacity='.026' filter='url(%23n)' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   transition: background var(--transition), color var(--transition);
@@ -138,10 +148,10 @@ h1, h2, h3, h4 {
   font-family: var(--font-serif);
   line-height: 1.15;
   margin: 0 0 var(--space-3);
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-weight: 450;
+  letter-spacing: -0.04em;
 }
-h1 { font-size: var(--text-4xl); }
+h1 { font-size: clamp(2.5rem, 8vw, var(--text-4xl)); overflow-wrap: anywhere; }
 h2 { font-size: var(--text-2xl); }
 h3 { font-size: var(--text-xl); }
 
@@ -162,12 +172,12 @@ img { max-width: 100%; height: auto; display: block; }
   width: 100%;
   max-width: var(--container);
   margin-inline: auto;
-  padding-inline: var(--space-5);
+  padding-inline: clamp(20px, 4vw, 64px);
 }
 
 .section {
   padding-block: var(--space-8);
-  scroll-margin-top: 80px; /* keeps anchored sections clear of sticky nav */
+  scroll-margin-top: 100px; /* keeps anchored sections clear of sticky nav */
 }
 
 .section__head {
@@ -199,6 +209,28 @@ img { max-width: 100%; height: auto; display: block; }
   color: var(--color-text-muted);
   max-width: 60ch;
   font-size: var(--text-lg);
+}
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  padding-block: 5px;
+  color: var(--color-text);
+  text-decoration: underline;
+  text-decoration-color: var(--color-border-strong);
+  text-underline-offset: 6px;
+}
+.text-link:hover { color: var(--color-accent); text-decoration-color: currentColor; }
+.page-index { padding-block: 56px 64px; }
+.page-index > .section__head { margin-bottom: 44px; padding-bottom: 32px; border-bottom: 1px solid var(--color-border-strong); }
+.page-index .section__head h1 { font-size: clamp(3.25rem, 7vw, 6.5rem); letter-spacing: -.035em; line-height: 1.05; }
+.page-index .section__head h1 em { font-weight: 350; }
+.page-index .section__head h1::after { content: none; }
+.page-index .section__lead { margin-top: 20px; font-size: 1rem; }
+@media (max-width: 560px) {
+  .page-index { padding-top: 32px; }
+  .page-index > .section__head { margin-bottom: 28px; padding-bottom: 24px; }
 }
 
 /* Card primitive used across the site */
@@ -315,7 +347,7 @@ img { max-width: 100%; height: auto; display: block; }
   gap: var(--space-5);
 }
 .grid--cards {
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
 }
 
 /* Banner that flags placeholder/demo content */
@@ -412,3 +444,12 @@ img { max-width: 100%; height: auto; display: block; }
 /* Belt-and-braces: the global prefers-reduced-motion block already neutralizes
    transitions/animations, and the .scroll-fx gate is never added under reduced
    motion — so every effect above resolves to its final, fully-visible state. */
+/* Each field note has its own address and a focused reading area. */
+.chapter-page { max-width: 1240px; }
+.chapter-page__back { margin-bottom: 34px; font-size: 12px; }
+.chapter-page .section__head h1 { font-size: clamp(3rem, 7vw, 6rem); }
+.chapter-page__content { min-width: 0; }
+.chapter-page__foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px; margin-top: 32px; padding-top: 22px; border-top: 1px solid var(--color-border); font-size: 13px; }
+.about-page-head { padding-bottom: 0; }
+.about-page-head > .section__head { margin-bottom: 0; border: 0; }
+@media (max-width: 640px) { .chapter-page__back { margin-bottom: 26px; } }

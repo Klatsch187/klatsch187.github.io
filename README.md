@@ -1,14 +1,14 @@
 # klatsch187.github.io
 
-My personal website — three sections, all static, deployed to GitHub Pages:
+My personal website — a short Field Notes homepage with separate destinations,
+all static and deployed to GitHub Pages:
 
-1. **About** — a hero intro plus data-viz about me: a D3 visited-countries world
-   map, a Chart.js traits radar, a COROS-driven Ironman **finish-time
-   projection** (how close am I to sub-12?), and an accessible life timeline.
-2. **Games** — a neal.fun-style hub of self-contained mini-games (two built:
-   a reaction-time test and a memory-match).
-3. **Reviews** — filterable/sortable/searchable reviews of places, things, and
-   activities, written as Markdown files.
+1. **Home** (`/`) — a visual introduction and one tile per interest.
+2. **Travel** (`/travel/`) — a D3 visited-countries map and accessible country list.
+3. **Training** (`/training/`) — COROS workouts and an Ironman finish-time projection.
+4. **About** (`/about/`) — quick facts, social links, traits radar, and life timeline.
+5. **Games** (`/games/`) — reaction-time and memory-match games.
+6. **Reviews** (`/reviews/`) — filterable, sortable, searchable Markdown reviews.
 
 Built with **[Astro](https://astro.build)** + **D3** + **Chart.js**. Astro was
 chosen because the content is mixed (pages + Markdown + interactive charts) with
@@ -17,22 +17,28 @@ the interactive bits, which keeps the site fast. Reviews use Astro **content
 collections** (schema-validated Markdown), and games are **lazy-loaded** via
 Vite's `import.meta.glob`.
 
-> ℹ️ **Everything is placeholder content** right now. Look for the dashed
-> "placeholder" callouts on each page and the `PLACEHOLDER` markers in data
-> files. Replace them with the real thing — see the guides below.
+> The site mixes personal data with sample content. Six published
+> reviews, and parts of the timeline still need an editorial pass. The country
+> list and committed COROS export already contain personal data; do not replace
+> them with demos. See [PROJECT_REVIEW.md](PROJECT_REVIEW.md) for the prioritized
+> improvement plan and the maintenance fixes.
 
 ---
 
 ## Local development
 
-Requires Node 18.20+ / 20+ / 22+ (built on Node 22).
+Requires Node **22.12+** (see `.nvmrc`) and npm 9.6.5+. Uses Astro 7.
 
 ```bash
-npm install      # install dependencies
+npm ci           # install the exact locked dependencies
 npm run dev      # start dev server at http://localhost:4321
+npm test         # regression checks for training math, imports, and scores
 npm run build    # production build into dist/
 npm run preview  # preview the production build locally
 ```
+
+On Windows PowerShell, use `npm.cmd` if execution policy blocks `npm.ps1`.
+Pull requests run tests and a production build; deployment also runs both checks.
 
 ---
 
@@ -60,7 +66,7 @@ src/
 │   └── memory-match/        another one (same pattern)
 ├── layouts/BaseLayout.astro
 ├── lib/                 # small helpers (paths, chart theming)
-├── pages/               # routes: / , /games/ , /games/[id]/ , /reviews/
+├── pages/               # routes: /, /about/, /travel/, /training/, /games/, /reviews/
 └── styles/global.css    # ← design system: all CSS variables live here
 ```
 
@@ -70,9 +76,10 @@ src/
 
 ### Re-theme the site (colors, spacing, fonts)
 
-The site uses an **"Editorial Swiss"** design system — a serif display face
-(Fraunces) over a grotesque (Inter), a paper-and-ink palette with one vermilion
-ink accent, hairline rules, sharp corners and minimal shadows. All design tokens
+The site uses the **"Field Notes"** design system — a serif display face
+(Newsreader) over a grotesque (Inter), a paper-and-ink palette with one vermilion
+ink accent, hairline rules, sharp corners and minimal shadows. The light background
+is sampled from the original concept (#f5f2ea), with a subtle paper texture. All design tokens
 are CSS variables at the top of [`src/styles/global.css`](src/styles/global.css):
 edit `--color-accent`, `--space-*`, `--font-serif`/`--font-sans`, `--radius*`,
 etc. Light and dark palettes are defined in `:root` and `:root[data-theme='dark']`.
@@ -81,9 +88,22 @@ are **self-hosted** via `@fontsource-variable` packages, imported at the top of
 `global.css` (no requests to Google Fonts) — swap those imports and the
 `--font-*` variables to change typefaces.
 
+The homepage pairs a large editorial headline with a 3D still life and three
+interest links. The statistic strip is informational; the tiles lead to separate
+Travel, Training, and Games pages. Charts are only loaded on their own pages. Edit the headline and intro in `src/data/profile.json`; edit
+the interest copy in `src/components/InterestIndex.astro`. Quick facts and
+social links appear further down the About page.
+
+Artwork lives in `src/assets/field-notes/`. The corrected dice use valid 1–2–3
+faces, and the cycling tile is a real licensed racing-bike photograph by Markus Spiske.
+Sources, licenses, image-edit prompts, and generation mode are documented in
+[ASSETS.md](src/assets/field-notes/ASSETS.md).
+Astro produces responsive WebP variants, prioritizes the hero, and lazy-loads
+the three tiles. The 3D look is rendered artwork with no WebGL runtime.
+
 ### Motion & scroll effects
 
-The About page has a light **scroll-motion layer** — no framework, no
+The Home and About pages have a light **scroll-motion layer** — no framework, no
 dependencies. It's a few effects: a staggered **hero entrance**, **sections
 that reveal** as they scroll into view, and a featured line whose color **fills
 as you scroll** through it.
@@ -139,7 +159,11 @@ The Ironman panel projects your **finish time** from training paces and shows ho
 close it is to a **sub-12:00** goal (gauge + per-week journey line + race-anatomy
 bar), with weekly volume and heart rate as auxiliary detail. It reads
 **[`src/data/ironman-training.json`](src/data/ironman-training.json)** (per-week
-`hours` **and** `distanceKm` per discipline — their ratio is your pace). Two
+`hours` **and** `distanceKm` per discipline). New imports also include `paceHours`
+to exclude time-only workouts from pace estimates while retaining their volume.
+Settings come directly from `ironman-config.json`, so editing the goal or race
+date no longer requires another import. The panel labels the import date and
+flags old workouts. Two
 things produce that file, both writing the **same shape**:
 
 | | command | what it does |
@@ -150,8 +174,8 @@ things produce that file, both writing the **same shape**:
 #### The projection model
 
 It's a transparent **heuristic** (in [`src/lib/ironman.js`](src/lib/ironman.js)),
-not physiology: for each discipline it takes your distance-weighted training
-speed over the recent window, converts it to a *race* pace via `paceFactors`,
+not physiology: for each discipline it divides training distance by moving time
+over the recent window, converts it to a *race* pace via `paceFactors`,
 adds transitions, and sums the legs. Tune it all in
 **[`src/data/ironman-config.json`](src/data/ironman-config.json)**:
 
@@ -170,10 +194,9 @@ projected time.
 
 #### Importing your COROS data
 
-COROS lets you export your activities for **free** as `.FIT` files — no API key
-and no subscription. (Strava's API now requires a paid subscription as of mid-2026;
-this route sidesteps that entirely.) The parsing happens **locally**, so no
-secrets ever touch the repo or CI.
+The importer reads exported COROS `.FIT` files locally without an API key.
+Raw activity files stay in the gitignored export folder; only weekly aggregates
+are committed to the public site.
 
 1. **Export from COROS.** Easiest in bulk: open
    [COROS Training Hub](https://t.coros.com) on a desktop → **Activity List** →
@@ -185,7 +208,10 @@ secrets ever touch the repo or CI.
    swim/bike/run sessions into weeks, and rewrites
    [`src/data/ironman-training.json`](src/data/ironman-training.json) with
    `source: "coros"`. The lookback window is `lookbackWeeks` from the config; other
-   sports (walks, hikes, strength) are ignored.
+   sports (walks, hikes, strength) are ignored. Week boundaries use UTC Mondays
+   consistently on every machine. Repeated exports of the same session are
+   deduplicated by sport, start time, duration, and distance. Invalid and future
+   sessions are skipped.
 4. **Commit the regenerated JSON** and push — the deploy reads that file directly,
    so there are no secrets and no CI changes to make.
 
@@ -193,8 +219,10 @@ Point it at a different folder with `npm run import:coros -- ./some/dir` or the
 `COROS_DIR` environment variable.
 
 **Nothing imported yet? Nothing breaks** — if `coros-exports/` is missing or empty,
-the script is a no-op and keeps the committed data, and the panel shows a
-"placeholder" note until you import real workouts.
+the script is a no-op and keeps the committed data. It also preserves the last
+successful import when all files are invalid or outside the lookback window.
+Unexpected configuration or write failures exit with an error. A placeholder
+note is shown only when the data source is actually marked `placeholder`.
 
 ### Add a game
 

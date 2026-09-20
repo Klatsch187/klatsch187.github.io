@@ -40,9 +40,10 @@
     place-items: center;
     width: 40px;
     height: 40px;
+    flex-shrink: 0;
     border-radius: 999px;
-    border: 1px solid var(--color-border);
-    background: var(--color-surface);
+    border: 1px solid transparent;
+    background: transparent;
     color: var(--color-text);
     cursor: pointer;
     transition: background var(--transition), color var(--transition);
@@ -50,8 +51,8 @@
   .theme-toggle:hover { background: var(--color-surface-2); }
   .theme-toggle .icon { grid-area: 1 / 1; }
   /* Show sun in dark mode (click -> go light), moon in light mode. */
-  :root[data-theme='light'] .icon--sun { display: none; }
-  :root[data-theme='dark'] .icon--moon { display: none; }
+  :global(:root[data-theme='light']) .icon--sun { display: none; }
+  :global(:root[data-theme='dark']) .icon--moon { display: none; }
 </style>
 
 <script>

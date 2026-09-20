@@ -11,19 +11,16 @@
  * Best score is persisted to localStorage.
  */
 import './game.css';
+import { createBestScore } from '../best-score.js';
 
 const BEST_KEY = 'rt-best-ms';
 let activeTimeout = null; // module-scoped so unmount() can clear it
 
-function readBest() {
-  const v = Number(localStorage.getItem(BEST_KEY));
-  return Number.isFinite(v) && v > 0 ? v : null;
-}
-
 export function mount(root) {
+  unmount();
+  const score = createBestScore(BEST_KEY);
   let state = 'idle';
   let greenAt = 0; // timestamp when stage turned green
-  let last = null;
   const attempts = [];
 
   root.innerHTML = `
@@ -36,7 +33,7 @@ export function mount(root) {
           <p class="rt__hint">When the box turns <strong>green</strong>, react as fast as you can.</p>
         </div>
       </div>
-      <dl class="rt__stats">
+      <dl class="rt__stats" aria-live="polite">
         <div class="rt__stat"><dt>Last</dt><dd data-last>—</dd></div>
         <div class="rt__stat"><dt>Average</dt><dd data-avg>—</dd></div>
         <div class="rt__stat"><dt>Best</dt><dd data-best>—</dd></div>
@@ -52,7 +49,7 @@ export function mount(root) {
   const bestEl = root.querySelector('[data-best]');
 
   const renderBest = () => {
-    const b = readBest();
+    const b = score.get();
     bestEl.textContent = b ? `${b} ms` : '—';
   };
   renderBest();
@@ -68,6 +65,7 @@ export function mount(root) {
     sub.textContent = 'Don’t click yet!';
     const delay = 1200 + Math.random() * 2600; // 1.2s–3.8s
     activeTimeout = window.setTimeout(() => {
+      activeTimeout = null;
       setState('ready');
       big.textContent = 'CLICK!';
       sub.textContent = 'Now!';
@@ -76,16 +74,12 @@ export function mount(root) {
   }
 
   function recordResult(ms) {
-    last = ms;
     attempts.push(ms);
     lastEl.textContent = `${ms} ms`;
     const avg = Math.round(attempts.reduce((a, b) => a + b, 0) / attempts.length);
     avgEl.textContent = `${avg} ms`;
 
-    const best = readBest();
-    if (best === null || ms < best) {
-      try { localStorage.setItem(BEST_KEY, String(ms)); } catch (e) { /* ignore */ }
-    }
+    score.record(ms);
     renderBest();
   }
 
@@ -117,6 +111,7 @@ export function mount(root) {
   function onKey(e) {
     if (e.code === 'Space' || e.code === 'Enter') {
       e.preventDefault();
+      if (e.repeat) return;
       handleActivate();
     }
   }
@@ -134,5 +129,7 @@ export function mount(root) {
 
 export function unmount() {
   if (activeTimeout) clearTimeout(activeTimeout);
+  activeTimeout = null;
   if (typeof mount._cleanup === 'function') mount._cleanup();
+  mount._cleanup = null;
 }

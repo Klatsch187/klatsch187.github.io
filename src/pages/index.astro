@@ -1,14 +1,9 @@
 ---
-/**
- * About Me — landing page. Editorial masthead hero + the shared About body
- * (data-viz + timeline). The body lives in AboutSections to keep this tidy.
- */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Hero from '../components/Hero.astro';
-import AboutSections from '../components/AboutSections.astro';
+import InterestIndex from '../components/InterestIndex.astro';
 ---
-
-<BaseLayout title="About" activeNav="about">
+<BaseLayout title="Field notes" activeNav="home" description="Sports, side quests, and places worth remembering. Personal field notes by Klatsch187.">
   <Hero />
-  <AboutSections />
+  <InterestIndex />
 </BaseLayout>

@@ -6,7 +6,8 @@
  * rating of 9) fails the build with a clear message instead of breaking at
  * runtime. Adding a review = drop in a new .md file.
  */
-import { defineCollection, z } from 'astro:content';
+import { defineCollection } from 'astro:content';
+import { z } from 'astro/zod';
 import { glob } from 'astro/loaders';
 
 const reviews = defineCollection({
@@ -16,7 +17,7 @@ const reviews = defineCollection({
     // Free-form, but reuse existing values to keep the filter list tidy.
     category: z.string(),
     // 0–5, halves allowed (e.g. 4.5).
-    rating: z.number().min(0).max(5),
+    rating: z.number().min(0).max(5).multipleOf(0.5),
     // Any date string; coerced to a Date for sorting.
     date: z.coerce.date(),
     tags: z.array(z.string()).default([]),

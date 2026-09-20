@@ -14,6 +14,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { mondayOf, isoDate as iso } from '../src/lib/training-dates.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const dataDir = join(__dirname, '..', 'src', 'data');
@@ -29,15 +30,6 @@ const rnd = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967
 const jitter = (amt) => 1 + (rnd() - 0.5) * amt;
 const lerp = (a, b, t) => a + (b - a) * t;
 
-function mondayOf(d) {
-  const x = new Date(d);
-  const day = x.getDay();
-  x.setDate(x.getDate() + (day === 0 ? -6 : 1 - day));
-  x.setHours(0, 0, 0, 0);
-  return x;
-}
-const iso = (d) => d.toISOString().slice(0, 10);
-
 // Share of weekly volume per discipline (swim/bike/run).
 const SPLIT = { swim: 0.15, bike: 0.55, run: 0.3 };
 // Training speeds (km/h) ramp from start → end of the block as fitness builds.
@@ -51,7 +43,7 @@ const totals = { sessions: 0, movingHours: 0, distanceKm: { swim: 0, bike: 0, ru
 
 for (let i = 0; i < N; i++) {
   const monday = new Date(thisMonday);
-  monday.setDate(monday.getDate() - (N - 1 - i) * 7);
+  monday.setUTCDate(monday.getUTCDate() - (N - 1 - i) * 7);
 
   const progress = N > 1 ? i / (N - 1) : 1; // 0 (oldest) → 1 (newest)
   const isRecovery = i % 4 === 3; // every 4th week is a down week

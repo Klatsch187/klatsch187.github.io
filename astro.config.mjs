@@ -19,6 +19,8 @@ import sitemap from '@astrojs/sitemap';
 export default defineConfig({
   site: 'https://klatsch187.github.io',
   base: '/',
+  // Keep whitespace between inline elements when upgrading from Astro 5.
+  compressHTML: true,
   integrations: [sitemap()],
   // Pretty URLs: /games/  instead of /games.html
   trailingSlash: 'ignore',

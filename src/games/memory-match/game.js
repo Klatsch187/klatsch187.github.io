@@ -9,17 +9,13 @@
  * fewest moves wins. Best score is persisted to localStorage.
  */
 import './game.css';
+import { createBestScore } from '../best-score.js';
 
 const BEST_KEY = 'mm-best-moves';
 const EMOJI = ['🐙', '🦊', '🌵', '🎲', '🚲', '🍜', '⛰️', '🛰️'];
 const FLIP_BACK_MS = 750;
 
 let timers = []; // module-scoped so unmount() can clear pending flips
-
-function readBest() {
-  const v = Number(localStorage.getItem(BEST_KEY));
-  return Number.isFinite(v) && v > 0 ? v : null;
-}
 
 function shuffled(arr) {
   const a = [...arr];
@@ -31,6 +27,8 @@ function shuffled(arr) {
 }
 
 export function mount(root) {
+  unmount();
+  const score = createBestScore(BEST_KEY);
   let first = null; // first face-up tile of the current move
   let lock = false; // ignore clicks while a mismatch flips back
   let moves = 0;
@@ -42,7 +40,7 @@ export function mount(root) {
         <p class="mm__status" data-status aria-live="polite">Find all ${EMOJI.length} pairs.</p>
         <button type="button" class="mm__restart" data-restart>Restart</button>
       </div>
-      <div class="mm__board" data-board role="group" aria-label="Memory board: 16 face-down tiles"></div>
+      <div class="mm__board" data-board role="group" aria-label="Memory board: 16 tiles"></div>
       <dl class="mm__stats">
         <div class="mm__stat"><dt>Moves</dt><dd data-moves>0</dd></div>
         <div class="mm__stat"><dt>Pairs</dt><dd data-pairs>0 / ${EMOJI.length}</dd></div>
@@ -58,7 +56,7 @@ export function mount(root) {
   const bestEl = root.querySelector('[data-best]');
 
   const renderBest = () => {
-    const b = readBest();
+    const b = score.get();
     bestEl.textContent = b ? `${b} moves` : '—';
   };
 
@@ -134,11 +132,8 @@ export function mount(root) {
   }
 
   function finish() {
-    const best = readBest();
-    const isRecord = best === null || moves < best;
-    if (isRecord) {
-      try { localStorage.setItem(BEST_KEY, String(moves)); } catch (e) { /* ignore */ }
-    }
+    const isRecord = score.record(moves);
+    const best = score.get();
     renderBest();
     statusEl.textContent = isRecord
       ? `🎉 All pairs in ${moves} moves — new best!`
@@ -157,6 +152,7 @@ export function mount(root) {
 
   mount._cleanup = () => {
     board.removeEventListener('click', onBoardClick);
+    root.querySelector('[data-restart]').removeEventListener('click', onRestart);
   };
 }
 
@@ -164,4 +160,5 @@ export function unmount() {
   timers.forEach(clearTimeout);
   timers = [];
   if (typeof mount._cleanup === 'function') mount._cleanup();
+  mount._cleanup = null;
 }
