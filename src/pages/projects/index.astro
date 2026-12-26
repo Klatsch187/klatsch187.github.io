@@ -34,7 +34,7 @@ const projects = await Promise.all(entries.map(async (e) => ({ id: e.id, ...e.da
   {import.meta.env.DEV && <p class="wrap"><span class="dev-note" style="display:block">Only you see this note. Add a project by copying <code>src/content/projects/draft-example.md</code> and removing <code>draft: true</code>.</span></p>}
 </BaseLayout>
 <style>
-  .project { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px clamp(32px, 5vw, 80px); align-items: start; scroll-margin-top: 60px; }
+  .project { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px clamp(32px, 5vw, 80px); align-items: start; scroll-margin-top: clamp(16px, 3vw, 40px); }
   .project + .project { padding-top: 0; }
   .project__text { display: grid; gap: 20px; }
   .prose { display: grid; gap: 12px; }

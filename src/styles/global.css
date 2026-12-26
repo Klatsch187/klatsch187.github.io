@@ -78,7 +78,9 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden]:not([hidden='until-found']) { display: none !important; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+/* Keeps jump targets and keyboard focus clear of the sticky navigation, which has two rows on phones. */
+html { scroll-behavior: smooth; scroll-padding-top: 62px; -webkit-text-size-adjust: 100%; }
+@media (max-width: 760px) { html { scroll-padding-top: 89px; } }
 body {
   margin: 0;
   background: var(--paper);
