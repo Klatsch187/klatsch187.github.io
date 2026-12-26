@@ -1,455 +1,203 @@
 /* ==========================================================================
-   DESIGN SYSTEM — single source of truth for theming.
-   Edit these custom properties to re-theme the entire site.
-   Colors are defined for light mode in :root and overridden for dark mode.
+   DESIGN SYSTEM: Swiss trail signs on a relief map.
+   Everything you may want to change lives in the custom properties below.
+     yellow  = signposts and anything that leads somewhere
+     red     = the trail itself, progress, running
+     blue    = water, swimming
+     brown   = contour lines
    ========================================================================== */
 
-/* Self-hosted variable fonts (no third-party requests). `opsz` builds carry
-   the optical-size + weight axes Newsreader uses for display and text. */
-@import '@fontsource-variable/newsreader/opsz.css';
-@import '@fontsource-variable/newsreader/opsz-italic.css';
-@import '@fontsource-variable/inter/opsz.css';
+/* Self-hosted font, close in spirit to the Frutiger on real Swiss trail signs. */
+@import '@fontsource/hind/latin-400.css';
+@import '@fontsource/hind/latin-600.css';
+@import '@fontsource/hind/latin-700.css';
+@import '@fontsource/hind/latin-ext-400.css';
+@import '@fontsource/hind/latin-ext-700.css';
 
 :root {
-  /* ---- Color palette (light mode) — "Field Notes": paper & ink ---- */
-  --color-bg: #f5f2ea;
-  --color-surface: #f8f5ee;
-  --color-surface-2: #ece8df;
-  --color-border: #dedbcf;
-  --color-border-strong: #c8c6b8;
-  --color-text: #191d14;
-  --color-text-muted: #666857;
-  --color-olive: #666c46;
-  --color-accent: #c8401f;        /* single vermilion ink accent */
-  --color-accent-strong: #9e3417;
-  --color-accent-contrast: #fffaf5;
-  --color-success: #4a7c59;
-  --color-warning: #b8862f;
-  --color-danger: #b23a2e;
+  --paper: #ffffff;
+  --paper-2: #edf2ee;
+  --ink: #000000;
+  --ink-2: #4b5552;
+  --line: #cfd7d2;
+  --contour: #c79f74;
+  --haze: #dfe9ee;
+  --sky: #a9cbdd;
+  --sign: #ffc800;
+  --sign-ink: #000000;
+  --red: #d8232a;
+  --blue: #0a6eb4;
+  --pole: #7d878a;
+  --sea: #d3e7f0;
+  --land: #f1f3e6;
+  --meadow: #dbe6bd;
 
-  /* Data-viz categorical ramp (used by charts) — muted editorial tones */
-  --viz-1: #c8401f;
-  --viz-2: #2f4858;
-  --viz-3: #5b7553;
-  --viz-4: #b8862f;
-  --viz-5: #7a5c8e;
-  --viz-6: #3d6b7d;
+  /* swim, bike, run: told apart with any kind of colour vision; always labelled too */
+  --swim: #0a6eb4;
+  --bike: #ffc800;
+  --run: #d8232a;
+  /* heart rate, low to high */
+  --hr-low: #f7cfc8;
+  --hr-high: #a50f16;
 
-  /* ---- Spacing scale (8px base) ---- */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.5rem;
-  --space-6: 2rem;
-  --space-7: 3rem;
-  --space-8: 4rem;
-
-  /* ---- Typography — grotesque body, serif display ---- */
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, "Segoe UI",
-    Roboto, Helvetica, Arial, sans-serif;
-  --font-serif: 'Newsreader Variable', Georgia, 'Times New Roman', serif;
-  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
-    monospace;
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.4rem;
-  --text-2xl: 2.1rem;
-  --text-3xl: 2.85rem;
-  --text-4xl: 4.25rem;
-  --leading: 1.65;
-
-  /* ---- Radii, shadow, layout — sharp, print-like; rules over shadows ---- */
-  --radius-sm: 2px;
-  --radius: 3px;
-  --radius-lg: 4px;
-  --shadow-sm: none;
-  --shadow: 0 1px 0 rgba(20, 18, 12, 0.04);
-  --shadow-lg: 0 2px 0 rgba(20, 18, 12, 0.06);
-  --container: 1440px;
-  --transition: 160ms ease;
+  --font: 'Hind', 'Segoe UI', system-ui, sans-serif;
+  --step--1: 0.9rem;
+  --step-0: 1.0625rem;
+  --step-1: 1.3rem;
+  --step-2: clamp(1.55rem, 1.3rem + 1vw, 2.1rem);
+  --step-3: clamp(2.1rem, 1.6rem + 2.2vw, 3.4rem);
+  --step-4: clamp(2.9rem, 1.9rem + 4.6vw, 5.8rem);
+  --gap: clamp(20px, 4vw, 56px);
+  --width: 1320px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  color-scheme: light;
 }
 
-/* Dark mode overrides — "Field Notes" ink. Applied when <html data-theme="dark">. */
 :root[data-theme='dark'] {
-  --color-bg: #191c15;
-  --color-surface: #20241c;
-  --color-surface-2: #292e23;
-  --color-border: #383e30;
-  --color-border-strong: #535b46;
-  --color-olive: #b0b994;
-  --color-text: #f3efe6;
-  --color-text-muted: #a89f8d;
-  --color-accent: #e8633f;
-  --color-accent-strong: #f1815f;
-  --color-accent-contrast: #15130f;
-  --color-success: #6fae7e;
-  --color-warning: #d8a64f;
-  --color-danger: #d9594b;
-
-  --viz-1: #e8633f;
-  --viz-2: #6f93a8;
-  --viz-3: #8fae84;
-  --viz-4: #d8a64f;
-  --viz-5: #b095c2;
-  --viz-6: #6fa6bc;
-
-  --shadow-sm: none;
-  --shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 2px 0 rgba(0, 0, 0, 0.5);
+  --paper: #132530;
+  --paper-2: #1a303d;
+  --ink: #ffffff;
+  --ink-2: #b4c4cb;
+  --line: #365160;
+  --contour: #35586a;
+  --haze: #16303f;
+  --sky: #0b1a26;
+  --red: #ff5a52;
+  --blue: #59b0ee;
+  --pole: #6f8088;
+  --sea: #0f2c3d;
+  --land: #29475a;
+  --meadow: #234b47;
+  --swim: #2678bc;
+  --bike: #ffc800;
+  --run: #d8373e;
+  --hr-low: #6b2f3a;
+  --hr-high: #ff8a7a;
+  color-scheme: dark;
 }
 
-/* ==========================================================================
-   RESET / BASE
-   ========================================================================== */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-/* Component display rules must not reveal filtered or otherwise hidden UI. */
+*, *::before, *::after { box-sizing: border-box; }
 [hidden]:not([hidden='until-found']) { display: none !important; }
-
-figure { margin: 0; }
-
-html {
-  scroll-behavior: smooth;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001ms !important;
-    transition-duration: 0.001ms !important;
-  }
-}
-
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
-  font-family: var(--font-sans);
-  font-size: var(--text-base);
-  line-height: var(--leading);
-  color: var(--color-text);
-  background: var(--color-bg);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' opacity='.026' filter='url(%23n)' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 var(--step-0) / 1.6 var(--font);
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-  transition: background var(--transition), color var(--transition);
 }
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+h1, h2, h3, h4 { font-weight: 700; line-height: 1.08; letter-spacing: -0.018em; text-wrap: balance; }
+h2 { font-size: var(--step-3); }
+h3 { font-size: var(--step-2); }
+p { text-wrap: pretty; }
+img, svg, canvas { display: block; max-width: 100%; }
+img { height: auto; }
+button, input, select { font: inherit; color: inherit; }
+a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 0.2em; text-decoration-color: var(--sign); }
+a:hover { text-decoration-color: currentColor; }
+:where(a, button, input, select, summary, [tabindex]):focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.num { font-variant-numeric: tabular-nums; }
 
-h1, h2, h3, h4 {
-  font-family: var(--font-serif);
-  line-height: 1.15;
-  margin: 0 0 var(--space-3);
-  font-weight: 450;
-  letter-spacing: -0.04em;
-}
-h1 { font-size: clamp(2.5rem, 8vw, var(--text-4xl)); overflow-wrap: anywhere; }
-h2 { font-size: var(--text-2xl); }
-h3 { font-size: var(--text-xl); }
+.wrap { width: 100%; max-width: calc(var(--width) + 2 * var(--gap)); margin-inline: auto; padding-inline: var(--gap); }
+.block { padding-block: clamp(56px, 8vw, 112px); }
+.block + .block { padding-top: 0; }
+.lead { font-size: var(--step-1); line-height: 1.5; max-width: 38ch; text-wrap: balance; }
+.note { color: var(--ink-2); font-size: var(--step--1); max-width: 64ch; }
+.block__head { display: grid; gap: 14px; margin-bottom: clamp(24px, 3vw, 40px); max-width: 46rem; }
 
-p { margin: 0 0 var(--space-4); }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip-link { position: absolute; left: 12px; top: -80px; z-index: 100; padding: 10px 18px; background: var(--sign); color: var(--sign-ink); font-weight: 700; }
+.skip-link:focus { top: 12px; }
 
-a {
-  color: var(--color-accent);
-  text-decoration: none;
+/* ---- the signpost ---------------------------------------------------------
+   .post holds a white place plate and yellow direction signs on one pole.   */
+.post { position: relative; width: min(100%, 460px); isolation: isolate; }
+.post::before {
+  content: ''; position: absolute; z-index: -1; left: 34px; top: -14px; width: 12px;
+  height: calc(100% + var(--pole-below, 40px) + 14px);
+  background: linear-gradient(var(--pole) calc(100% - min(var(--pole-below, 40px), 30vh)), transparent); border-radius: 6px 6px 0 0;
 }
-a:hover { text-decoration: underline; }
+.plate {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 20px;
+  padding: 14px 18px 9px; margin-bottom: 8px;
+  background: #fff; color: #000; border: 2px solid #000;
+}
+.plate__name { font-weight: 700; line-height: 1.02; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.plate__fig { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.signs { display: grid; gap: 6px; }
+.sign {
+  --tip: 26px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  width: 100%; min-height: 52px; padding: 9px calc(var(--tip) + 14px) 5px 18px;
+  border: 0; background: var(--sign); color: var(--sign-ink);
+  font: 700 1.2rem / 1.15 var(--font); text-align: left; text-decoration: none; cursor: pointer;
+  clip-path: polygon(0 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%, 0 100%);
+  transition: transform 260ms var(--ease), background-color 160ms;
+}
+.sign__fig { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sign--back { --tip: 26px; padding: 9px 18px 5px calc(var(--tip) + 14px); clip-path: polygon(var(--tip) 0, 100% 0, 100% 100%, var(--tip) 100%, 0 50%); }
+/* White-red-white tip: on real signs this marks a mountain trail. Used for the hard one. */
+.sign--mountain { background: linear-gradient(90deg, var(--sign) calc(100% - 66px), #fff 0 calc(100% - 52px), #d8232a 0 calc(100% - 38px), #fff 0); padding-right: 84px; }
+a.sign:hover, button.sign:hover { transform: translateX(8px); }
+a.sign--back:hover { transform: translateX(-8px); }
+.sign:focus-visible { outline: 0; background: #000; color: var(--sign); }
+.sign[aria-pressed='true'], .sign[aria-current='true'] { background: #000; color: var(--sign); }
+:root[data-theme='dark'] .sign:focus-visible, :root[data-theme='dark'] .sign[aria-pressed='true'], :root[data-theme='dark'] .sign[aria-current='true'] { background: #fff; color: #000; }
 
-img { max-width: 100%; height: auto; display: block; }
-
-/* ==========================================================================
-   LAYOUT HELPERS
-   ========================================================================== */
-.container {
-  width: 100%;
-  max-width: var(--container);
-  margin-inline: auto;
-  padding-inline: clamp(20px, 4vw, 64px);
-}
-
-.section {
-  padding-block: var(--space-8);
-  scroll-margin-top: 100px; /* keeps anchored sections clear of sticky nav */
-}
-
-.section__head {
-  margin-bottom: var(--space-6);
-}
-/* Heading hugs its text so the editorial accent rule spans the heading width.
-   Applies to h1 too, so page mastheads (Games, Reviews) match section heads. */
-.section__head :is(h1, h2) {
-  position: relative;
-  display: inline-block;
-}
-.section__head :is(h1, h2)::after {
-  content: '';
-  display: block;
-  width: 2.75rem;
-  height: 2px;
-  margin-top: 0.55rem;
-  background: var(--color-accent);
-}
-.section__eyebrow {
-  font-variant: all-small-caps;
-  letter-spacing: 0.18em;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--color-text-muted);
-  margin: 0 0 var(--space-2);
-}
-.section__lead {
-  color: var(--color-text-muted);
-  max-width: 60ch;
-  font-size: var(--text-lg);
-}
-
-.text-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 16px;
-  padding-block: 5px;
-  color: var(--color-text);
-  text-decoration: underline;
-  text-decoration-color: var(--color-border-strong);
-  text-underline-offset: 6px;
-}
-.text-link:hover { color: var(--color-accent); text-decoration-color: currentColor; }
-.page-index { padding-block: 56px 64px; }
-.page-index > .section__head { margin-bottom: 44px; padding-bottom: 32px; border-bottom: 1px solid var(--color-border-strong); }
-.page-index .section__head h1 { font-size: clamp(3.25rem, 7vw, 6.5rem); letter-spacing: -.035em; line-height: 1.05; }
-.page-index .section__head h1 em { font-weight: 350; }
-.page-index .section__head h1::after { content: none; }
-.page-index .section__lead { margin-top: 20px; font-size: 1rem; }
-@media (max-width: 560px) {
-  .page-index { padding-top: 32px; }
-  .page-index > .section__head { margin-bottom: 28px; padding-bottom: 24px; }
-}
-
-/* Card primitive used across the site */
-.card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-sm);
-}
-
-/* ==========================================================================
-   ACCESSIBILITY HELPERS
-   ========================================================================== */
-.visually-hidden {
-  position: absolute !important;
-  width: 1px; height: 1px;
-  padding: 0; margin: -1px;
-  overflow: hidden; clip: rect(0 0 0 0);
-  white-space: nowrap; border: 0;
-}
-
-/* Visible keyboard focus for everything interactive */
-:where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 3px solid var(--color-accent);
-  outline-offset: 2px;
-  border-radius: var(--radius-sm);
-}
-
-.skip-link {
-  position: absolute;
-  left: var(--space-3);
-  top: -3rem;
-  z-index: 100;
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-sm);
-  transition: top var(--transition);
-}
-.skip-link:focus { top: var(--space-3); }
-
-/* ==========================================================================
-   SHARED COMPONENTS (buttons, chips, tags)
-   ========================================================================== */
+/* ---- controls ------------------------------------------------------------- */
 .btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-5);
-  border-radius: var(--radius-sm);
-  border: 1px solid transparent;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background var(--transition), border-color var(--transition),
-    transform var(--transition);
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 9px 22px 6px;
+  border: 2px solid var(--ink); background: transparent; color: var(--ink); font-weight: 700; text-decoration: none; cursor: pointer;
+  transition: background-color 160ms, color 160ms;
 }
-.btn:hover { text-decoration: none; }
-.btn:active { transform: translateY(1px); }
-.btn--primary {
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
-}
-.btn--primary:hover { background: var(--color-accent-strong); }
-.btn--ghost {
-  background: var(--color-surface);
-  color: var(--color-text);
-  border-color: var(--color-border);
-}
-.btn--ghost:hover { background: var(--color-surface-2); }
+.btn:hover { background: var(--ink); color: var(--paper); }
+.btn--go { background: var(--sign); border-color: var(--sign); color: var(--sign-ink); }
+.btn--go:hover { background: #000; border-color: #000; color: var(--sign); }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.tab { min-height: 46px; padding: 8px 18px 5px; border: 2px solid var(--line); background: transparent; font-weight: 600; cursor: pointer; }
+.tab:hover { border-color: var(--ink); }
+.tab[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.field { width: 100%; min-height: 48px; padding: 9px 14px 6px; border: 2px solid var(--line); background: var(--paper); }
+/* Sliders: a trail with a yellow marker on it. Scripts keep --fill up to date. */
+input[type='range'] { appearance: none; width: 100%; height: 36px; margin: 0; background: none; cursor: pointer; }
+input[type='range']::-webkit-slider-runnable-track { height: 8px; background: linear-gradient(90deg, var(--track, var(--red)) var(--fill, 50%), var(--line) 0); }
+input[type='range']::-moz-range-track { height: 8px; background: linear-gradient(90deg, var(--track, var(--red)) var(--fill, 50%), var(--line) 0); }
+input[type='range']::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; margin-top: -7px; background: var(--sign); border: 2px solid #000; border-radius: 0; transform: rotate(45deg); }
+input[type='range']::-moz-range-thumb { width: 18px; height: 18px; background: var(--sign); border: 2px solid #000; border-radius: 0; transform: rotate(45deg); }
 
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-3);
-  border-radius: 999px;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  cursor: pointer;
-  transition: all var(--transition);
-}
-.chip[aria-pressed='true'],
-.chip.is-active {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-accent-contrast);
+.grid-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.grid-table th, .grid-table td { padding: 10px 14px 7px 0; text-align: left; border-bottom: 1px solid var(--line); }
+.grid-table thead th { font-weight: 600; color: var(--ink-2); }
+.scroll-x { overflow-x: auto; }
+
+/* Only shown by `npm run dev`; never part of the published site. */
+.dev-note { padding: 14px 18px 11px; border: 2px dashed var(--red); font-size: var(--step--1); }
+
+/* Pages cross-fade in browsers that support it. */
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  @view-transition { navigation: none; }
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
 }
 
-.tag {
-  font-size: var(--text-xs);
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-2);
-  color: var(--color-text-muted);
-}
+/* ---- split-flap board (src/scripts/split-flap.js) -------------------------- */
+.flaps { display: grid; grid-template-columns: repeat(var(--tiles), minmax(0, 1fr)); gap: 3px; container-type: inline-size; }
+.flap { position: relative; height: calc(134cqw / var(--tiles)); background: #1b1b1b; color: #fff; font-size: calc(92cqw / var(--tiles)); font-weight: 600; line-height: 1; perspective: 4em; }
+.flap__half { position: absolute; inset-inline: 0; height: 50%; overflow: hidden; background: inherit; backface-visibility: hidden; }
+.flap__half--top { top: 0; transform-origin: bottom; border-bottom: 1px solid #000; }
+.flap__half--bottom { bottom: 0; transform-origin: top; border-top: 1px solid #000; }
+.flap__letter { position: absolute; inset-inline: 0; display: grid; place-items: center; height: 200%; padding-top: 0.14em; white-space: pre; }
+.flap__half--top .flap__letter { top: 0; }
+.flap__half--bottom .flap__letter { bottom: 0; }
+.flap__half--fall, .flap__half--land { visibility: hidden; }
+.flap i { position: absolute; inset: 0; background: #000; opacity: 0; }
 
-/* Field controls */
-.field {
-  width: 100%;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-}
-
-/* Generic responsive grid */
-.grid {
-  display: grid;
-  gap: var(--space-5);
-}
-.grid--cards {
-  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
-}
-
-/* Banner that flags placeholder/demo content */
-.placeholder-note {
-  display: flex;
-  gap: var(--space-3);
-  align-items: flex-start;
-  padding: var(--space-3) var(--space-4);
-  border: 1px dashed var(--color-accent);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-}
-
-/* ==========================================================================
-   MOTION / SCROLL FX
-   --------------------------------------------------------------------------
-   All scroll-driven animation is GATED behind `.scroll-fx` on <html>, which
-   the inline script in BaseLayout adds ONLY when JS runs *and* the user has
-   not requested reduced motion. So without JS, or with reduced motion, none
-   of the "hidden" initial states below apply and content is fully visible.
-   Effects use currentColor / existing --color-* tokens, so dark mode and the
-   accent color follow automatically.
-   ========================================================================== */
-
-/* --- Reveal-on-scroll (sections, timeline items) --- */
-/* Hidden initial state applies only when .scroll-fx is present. */
-.scroll-fx .reveal {
-  opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 600ms ease, transform 600ms ease;
-  transition-delay: calc(var(--reveal-i, 0) * 70ms);
-  will-change: opacity, transform;
-}
-.scroll-fx .reveal.is-visible {
-  opacity: 1;
-  transform: none;
-}
-
-/* --- Hero entrance: staggered rise/fade on load --- */
-@keyframes fx-rise-in {
-  from { opacity: 0; transform: translateY(18px); }
-  to   { opacity: 1; transform: none; }
-}
-.scroll-fx [data-fx-rise] {
-  opacity: 0;
-  animation: fx-rise-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--fx-i, 0) * 90ms);
-}
-
-/* --- Scroll-synced text fill (ScrollText.astro) --- */
-/* Fallback / default: plain, fully-colored text. */
-.fx-scrolltext {
-  font-size: clamp(1.5rem, 4vw, var(--text-3xl));
-  font-weight: 800;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-}
-/* Progressive enhancement: gradient-clip the text and scrub the fill with the
-   element's own scroll-through-viewport progress. Needs scroll-driven
-   animations; gated by .scroll-fx so reduced-motion users keep solid text. */
-@supports (animation-timeline: view()) {
-  .scroll-fx .fx-scrolltext {
-    background-image: linear-gradient(
-      90deg,
-      var(--color-text) 50%,
-      color-mix(in srgb, var(--color-text) 22%, transparent) 50%
-    );
-    background-size: 220% 100%;
-    background-position: 100% 0;
-    background-clip: text;
-    -webkit-background-clip: text;
-    color: transparent;
-    animation: fx-text-fill linear both;
-    animation-timeline: view();
-    animation-range: entry 15% cover 55%;
-  }
-  /* Pull the accent through the leading edge of the fill. */
-  .scroll-fx .fx-scrolltext {
-    background-image: linear-gradient(
-      90deg,
-      var(--color-accent-strong) 0%,
-      var(--color-text) 42%,
-      color-mix(in srgb, var(--color-text) 20%, transparent) 50%
-    );
-  }
-  @keyframes fx-text-fill {
-    to { background-position: 0 0; }
-  }
-}
-
-/* Belt-and-braces: the global prefers-reduced-motion block already neutralizes
-   transitions/animations, and the .scroll-fx gate is never added under reduced
-   motion — so every effect above resolves to its final, fully-visible state. */
-/* Each field note has its own address and a focused reading area. */
-.chapter-page { max-width: 1240px; }
-.chapter-page__back { margin-bottom: 34px; font-size: 12px; }
-.chapter-page .section__head h1 { font-size: clamp(3rem, 7vw, 6rem); }
-.chapter-page__content { min-width: 0; }
-.chapter-page__foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px; margin-top: 32px; padding-top: 22px; border-top: 1px solid var(--color-border); font-size: 13px; }
-.about-page-head { padding-bottom: 0; }
-.about-page-head > .section__head { margin-bottom: 0; border: 0; }
-@media (max-width: 640px) { .chapter-page__back { margin-bottom: 26px; } }
+/* ---- rolling digits (src/scripts/rolling-number.js) ------------------------- */
+.roll { display: inline-flex; }
+.roll > span { display: inline-block; }
+.roll__digit { height: 1.1em; width: 0.56em; overflow: hidden; }
+.roll__column { display: grid; transition: transform 520ms var(--ease); }
+.roll__column > span { height: 1.1em; line-height: 1.1em; text-align: center; }

@@ -1,0 +1,153 @@
+---
+/** One page per visited country: its shape next to Switzerland, my visits, and a story if one is written. */
+import { render } from 'astro:content';
+import { Image } from 'astro:assets';
+import { geoAzimuthalEqualArea, geoOrthographic, geoPath, geoCentroid, geoDistance, geoArea, geoGraticule10, geoInterpolate } from 'd3-geo';
+import { feature } from 'topojson-client';
+import atlas from 'world-atlas/countries-50m.json';
+import coarse from 'world-atlas/countries-110m.json';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHead from '../../components/PageHead.astro';
+import Sign from '../../components/Sign.astro';
+import { countries, home, spaced } from '../../lib/countries.js';
+import { published } from '../../lib/site.js';
+import { withBase } from '../../lib/paths.js';
+
+export function getStaticPaths() {
+  return countries.map((c, i) => ({ params: { slug: c.slug }, props: { country: c, next: countries[(i + 1) % countries.length] } }));
+}
+const { country: c, next } = Astro.props;
+
+// ---- the shape, and Switzerland at the same scale ----
+const all = feature(atlas, atlas.objects.countries).features;
+const mainland = (num) => {
+  const f = all.find((x) => Number(x.id) === num);
+  const polygons = f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [f.geometry.coordinates];
+  const parts = polygons.map((coordinates) => ({ type: 'Polygon', coordinates })).map((p) => ({ p, area: geoArea(p), at: geoCentroid(p) }));
+  const main = parts.reduce((a, b) => (b.area > a.area ? b : a));
+  // Leaves out far-away parts (overseas regions, Alaska) that would shrink the drawing.
+  const near = parts.filter((x) => geoDistance(x.at, main.at) < Math.max(0.16, Math.sqrt(main.area) * 0.85));
+  const whole = parts.reduce((sum, x) => sum + x.area, 0), drawn = near.reduce((sum, x) => sum + x.area, 0);
+  return { type: 'MultiPolygon', coordinates: near.map((x) => x.p.coordinates), cropped: drawn / whole < 0.985 };
+};
+const shape = mainland(c.num);
+const [lng, lat] = geoCentroid(shape);
+const S = 560;
+const projection = geoAzimuthalEqualArea().rotate([-lng, -lat]).fitExtent([[16, 16], [S - 16, S - 16]], shape);
+const d = geoPath(projection).digits(1)(shape);
+const scale = projection.scale();
+const swiss = mainland(756);
+const [sx, sy] = geoCentroid(swiss);
+const swissPath = geoPath(geoAzimuthalEqualArea().rotate([-sx, -sy]).scale(scale).translate([0, 0])).digits(1);
+const swissD = swissPath(swiss);
+const [[bx0, by0], [bx1, by1]] = swissPath.bounds(swiss);
+const [sw, sh] = [bx1 - bx0 + 6, by1 - by0 + 6];
+const inside = (p) => projection([p.lng, p.lat]);
+
+// ---- a globe turned half-way between home and there, with the flight on it ----
+const G = 420;
+const there = [c.centre.lng, c.centre.lat], here = [home.lng, home.lat];
+const middle = geoInterpolate(here, there)(0.5);
+const globe = geoOrthographic().rotate([-middle[0], -middle[1]]).translate([G / 2, G / 2]).scale(G / 2 - 4).clipAngle(90);
+const draw = geoPath(globe).digits(0);
+const fly = geoPath(globe).digits(1);
+const flight = fly({ type: 'LineString', coordinates: [here, there] });
+const [hx, hy] = globe(here), [tx, ty] = globe(there);
+const land = draw(feature(coarse, coarse.objects.land));
+const target = fly(all.find((x) => Number(x.id) === c.num));
+
+const n = c.timesSwitzerland;
+const size = c.isHome ? null : n >= 1.15 ? `${n < 10 ? n.toFixed(1) : spaced(n)} times Switzerland` : n > 0.87 ? 'about the size of Switzerland' : `${Math.round(n * 100)} percent of Switzerland`;
+
+const stories = await Promise.all(
+  (await published('trips')).filter((t) => t.data.country === c.code).sort((a, b) => b.data.year - a.data.year)
+    .map(async (t) => ({ ...t.data, Content: (await render(t)).Content }))
+);
+const summary = c.visits.map((v) => `${v.year}${v.what ? ` ${v.what}` : ''}`).join(', ') || c.note;
+---
+<BaseLayout title={c.name} activeNav="travel" description={`${c.name}: ${summary || 'visited'}. ${c.isHome ? '' : `${spaced(c.km)} km from ${home.name}.`}`}>
+  <PageHead name={c.name} figure={c.isHome ? 'Home' : `${spaced(c.km)} km`} map="travel">
+    {c.note && <p>{c.note}.</p>}
+    {c.visits.length > 0 && (
+      <ol class="visits">
+        {c.visits.map((v) => <li><strong>{v.year}</strong><span>{v.what ?? 'Visited'}</span></li>)}
+      </ol>
+    )}
+    <Fragment slot="signs">
+      <Sign href={next.href}>Next: {next.name}</Sign>
+      <Sign href={withBase('/travel/')} back>All countries</Sign>
+    </Fragment>
+  </PageHead>
+
+  <section class="wrap country">
+    <figure>
+      <svg viewBox={`0 0 ${S} ${S}`} role="img" aria-label={`Outline of ${c.partOf ?? c.name}${c.isHome ? '' : ', with Switzerland at the same scale'}`}>
+        <path d={d} class="shape" />
+        {c.places.map((p) => { const [x, y] = inside(p); return <circle cx={x} cy={y} r="7" class="place" />; })}
+        {c.places.map((p) => { const [x, y] = inside(p); const flip = x > S * 0.68; return <text x={x + (flip ? -13 : 13)} y={y + 6} text-anchor={flip ? 'end' : 'start'}>{p.name}</text>; })}
+      </svg>
+      {shape.cropped && <p class="note">Drawn without its far-away parts.</p>}
+      {!c.isHome && (
+        <figcaption>
+          <svg width={Math.max(4, sw)} height={Math.max(3, sh)} viewBox={`${bx0 - 3} ${by0 - 3} ${sw} ${sh}`} aria-hidden="true"><path d={swissD} class="swiss" /></svg>
+          <span>Switzerland at the same scale</span>
+        </figcaption>
+      )}
+    </figure>
+    <div class="country__text">
+      {stories.map((s) => (
+        <article class="story">
+          <h2>{s.title}</h2>
+          <div class="prose"><s.Content /></div>
+          {s.photos.map((p) => <Image src={p.src} alt={p.alt} widths={[480, 960, 1440]} sizes="(max-width: 860px) 92vw, 620px" format="webp" />)}
+        </article>
+      ))}
+      <dl class="facts">
+        {c.partOf && <div><dt>Part of</dt><dd>{c.partOf}</dd></div>}
+        {!c.partOf && c.capital && <div><dt>Capital</dt><dd>{c.capital}</dd></div>}
+        <div><dt>{c.partOf ? `Area of the ${c.partOf}` : 'Area'}</dt><dd>{spaced(c.area)} km²{size && <small>{size}</small>}</dd></div>
+        {!c.partOf && c.languages.length > 0 && <div><dt>{c.languages.length > 1 ? 'Languages' : 'Language'}</dt><dd>{c.languages.join(', ')}</dd></div>}
+      </dl>
+      {!c.isHome && (
+        <svg class="globe" viewBox={`0 0 ${G} ${G}`} role="img" aria-label={`Globe with a line from ${home.name} to ${c.name}, ${spaced(c.km)} km`}>
+          <circle cx={G / 2} cy={G / 2} r={G / 2 - 4} class="globe__sea" />
+          <path d={draw(geoGraticule10())} class="globe__net" />
+          <path d={land} class="globe__land" />
+          <path d={target} class="globe__there" />
+          <path d={flight} class="globe__flight globe__flight--edge" /><path d={flight} class="globe__flight" />
+          <circle cx={hx} cy={hy} r="6" class="globe__dot globe__dot--home" /><circle cx={tx} cy={ty} r="6" class="globe__dot" />
+          <circle cx={G / 2} cy={G / 2} r={G / 2 - 4} class="globe__rim" />
+        </svg>
+      )}
+      {import.meta.env.DEV && stories.length === 0 && (
+        <p class="dev-note">Only you see this note. To add a story, copy <code>src/content/trips/draft-example.md</code>, set <code>country: {c.code}</code> and remove <code>draft: true</code>.</p>
+      )}
+    </div>
+  </section>
+</BaseLayout>
+<style>
+  .visits { display: grid; gap: 4px; }
+  .visits li { display: grid; grid-template-columns: 3.2em 1fr; }
+  .country { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 96px); align-items: start; padding-block: clamp(48px, 6vw, 88px); }
+  figure > svg { width: 100%; height: auto; max-height: 72vh; }
+  .shape { fill: var(--sign); stroke: #000; stroke-width: 2; stroke-linejoin: round; }
+  :global(:root[data-theme='dark']) .shape { stroke: none; }
+  .swiss { fill: var(--red); }
+  .place { fill: #fff; stroke: #000; stroke-width: 2.5; }
+  text { font-size: 19px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+  figcaption { display: flex; align-items: center; gap: 12px; margin-top: 16px; color: var(--ink-2); }
+  figcaption svg { flex: none; max-width: 70%; height: auto; }
+  .country__text { display: grid; gap: 40px; }
+  .story { display: grid; gap: 18px; }
+  .prose { display: grid; gap: 14px; max-width: 62ch; }
+  .facts div { display: grid; grid-template-columns: 10em 1fr; gap: 16px; padding: 14px 0 10px; border-top: 2px solid var(--ink); }
+  .facts dt { color: var(--ink-2); }
+  .facts dd { font-size: var(--step-1); font-weight: 700; line-height: 1.35; }
+  .facts small { display: block; font-size: var(--step-0); font-weight: 400; }
+  .globe { width: min(100%, 420px); }
+  .globe__sea { fill: var(--sea); } .globe__net { fill: none; stroke: var(--blue); stroke-opacity: 0.18; } .globe__land { fill: var(--land); stroke: var(--ink-2); stroke-width: 0.6; stroke-opacity: 0.5; }
+  .globe__there { fill: var(--sign); stroke: #000; stroke-width: 1; }
+  .globe__flight { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; } .globe__flight--edge { stroke: #000; stroke-width: 6.5; }
+  .globe__dot { fill: #fff; stroke: #000; stroke-width: 2.5; } .globe__dot--home { fill: var(--red); } .globe__rim { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+  @media (max-width: 860px) { .country { grid-template-columns: minmax(0, 1fr); } .facts div { grid-template-columns: 7.5em 1fr; } }
+</style>

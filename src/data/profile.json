@@ -1,10 +1,16 @@
 {
+  "_README": "Your name, one-liners and links. `quote` closes the About page.",
   "name": "Klatsch187",
-  "tagline": "amateur human · sometime traveler · mostly sports person",
+  "tagline": "Amateur human, sometime traveler, mostly sports person.",
   "intro": "Sports, side quests, and places worth remembering.",
-  "statement": "The greater the understanding, the greater the delusion: the more intelligent, the less sane — 1984",
-  "location": "Somewhere in between",
-  "avatarEmoji": "🏗️",
+  "home": {
+    "name": "Zurich",
+    "altitude": 408
+  },
+  "quote": {
+    "text": "The greater the understanding, the greater the delusion: the more intelligent, the less sane.",
+    "source": "George Orwell, 1984"
+  },
   "links": [
     {
       "label": "GitHub",
@@ -36,10 +42,5 @@
       "label": "Favorite Beer",
       "value": "The next one"
     }
-  ],
-  "hero": {
-    "dateline": "Zurich · Personal field notes",
-    "headline": "Life, in",
-    "emphasis": "motion."
-  }
+  ]
 }

@@ -1,0 +1,7 @@
+---
+/** A yellow direction sign. `figure` is what a real sign uses for walking time. */
+const { href, figure, mountain = false, back = false, ...rest } = Astro.props;
+---
+<a class:list={['sign', mountain && 'sign--mountain', back && 'sign--back']} href={href} {...rest}>
+  <span><slot /></span>{figure != null && <span class="sign__fig" set:html={figure} />}
+</a>

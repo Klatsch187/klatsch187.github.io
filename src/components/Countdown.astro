@@ -1,0 +1,44 @@
+---
+/** Split-flap countdown to the race start. Without JavaScript it is a plain sentence. */
+import { daysUntil } from '../lib/training-dates.js';
+const { start, date } = Astro.props;
+const days = daysUntil(date);
+---
+{days >= 0 && (
+  <div class="countdown" data-countdown={start}>
+    <p class="countdown__plain">{days} days to go</p>
+    <div class="countdown__boards" aria-hidden="true" hidden>
+      <div style="--n:3"><div data-days></div><span>days</span></div>
+      <div style="--n:2"><div data-hours></div><span>hours</span></div>
+      <div style="--n:2"><div data-minutes></div><span>minutes</span></div>
+    </div>
+  </div>
+)}
+<style>
+  .countdown__boards { display: flex; gap: 8px; width: fit-content; padding: 10px 10px 4px; background: #000; color: #fff; }
+  .countdown__boards[hidden] { display: none; }
+  .countdown__boards > div { width: calc(var(--n) * clamp(32px, 9vw, 46px)); }
+  .countdown__boards span:not(:global(.flap, .flap *)) { display: block; padding-top: 5px; font-size: var(--step--1); line-height: 1.4; }
+</style>
+<script>
+  import { splitFlap } from '../scripts/split-flap.js';
+  for (const root of document.querySelectorAll('[data-countdown]')) {
+    const start = Date.parse(root.dataset.countdown);
+    if (!Number.isFinite(start) || start <= Date.now()) continue;
+    const plain = root.querySelector('.countdown__plain');
+    const boards = root.querySelector('.countdown__boards');
+    const show = Object.fromEntries([['days', 3], ['hours', 2], ['minutes', 2]].map(([k, length]) => [k, splitFlap(boards.querySelector(`[data-${k}]`), { length, seconds: 0.11 })]));
+    boards.hidden = false;
+    plain.classList.add('visually-hidden');
+    const tick = () => {
+      const minutes = Math.max(0, Math.ceil((start - Date.now()) / 60000));
+      const parts = [Math.floor(minutes / 1440), Math.floor(minutes / 60) % 24, minutes % 60];
+      show.days(String(parts[0]).padStart(3));
+      show.hours(String(parts[1]).padStart(2, '0'));
+      show.minutes(String(parts[2]).padStart(2, '0'));
+      plain.textContent = `${parts[0]} days, ${parts[1]} hours and ${parts[2]} minutes to go`;
+      if (minutes > 0) setTimeout(tick, 60000 - ((Date.now() - start) % 60000 + 60000) % 60000 + 40);
+    };
+    tick();
+  }
+</script>

@@ -10,8 +10,8 @@
  *   title       {string}  display name
  *   description {string}  one-line pitch shown on the card
  *   thumbnail   {string}  root-relative image path (wrapped with base at render)
- *   tags        {string[]} optional, shown as chips
- *   accent      {string}  optional CSS color for the card hover glow
+ *   best        {object}  optional { key, unit }: shows the visitor's best score on the sign.
+ *                         `key` is the localStorage key the game saves to.
  *
  * The route is derived as /games/<id>/ — no need to store it.
  */
@@ -19,20 +19,18 @@ export const games = [
   {
     id: 'reaction-time',
     title: 'Reaction Time',
-    description: 'Wait for green, then click as fast as you can. Measures your reflexes in milliseconds.',
+    description: 'The trail is closed. When it opens, react as fast as you can.',
     thumbnail: '/images/games/reaction-time.svg',
-    tags: ['reflex', 'timing', 'solo'],
-    accent: 'var(--color-accent)',
+    best: { key: 'rt-best-ms', unit: 'ms' },
   },
   {
     id: 'memory-match',
     title: 'Memory Match',
-    description: 'Flip tiles and find the emoji pairs in as few moves as you can.',
+    description: 'Eight pairs are hiding behind sixteen trail markers. Find them in as few moves as you can.',
     thumbnail: '/images/games/memory-match.svg',
-    tags: ['memory', 'solo'],
-    accent: 'var(--color-olive)',
+    best: { key: 'mm-best-moves', unit: 'moves' },
   },
-  // 👉 Add more games here: one entry + a src/games/<id>/game.js module.
+  // Add more games here: one entry + a src/games/<id>/game.js module.
 ];
 
 /** Convenience lookup by id. */

@@ -1,5 +1,10 @@
 # Project review — 20 September 2026
 
+> Written for the earlier "Field Notes" design. The site was rebuilt around Swiss
+> trail signs in December 2026: components, charts and styles named below have
+> changed. The open point that still stands is content only you can write:
+> reviews and trip stories. See the README for the current structure.
+
 The site already has a useful structure: a personal homepage, isolated games,
 and Markdown reviews. The largest remaining improvement is to replace the
 sample content with things that are actually yours. Keep the existing visual

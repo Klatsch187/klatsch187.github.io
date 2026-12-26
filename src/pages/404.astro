@@ -1,30 +1,21 @@
 ---
-/**
- * 404 — GitHub Pages serves the built 404.html automatically for any
- * unknown path, so this page just needs to exist and point the way home.
- */
+/** GitHub Pages serves the built 404.html for any unknown path. */
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { withBase } from '../lib/paths.js';
+import PageHead from '../components/PageHead.astro';
+import Sign from '../components/Sign.astro';
+import { sections } from '../lib/site.js';
+const links = await sections();
 ---
-<BaseLayout title="Page not found" description="This page doesn't exist.">
-  <section class="section container notfound">
-    <header class="section__head">
-      <p class="section__eyebrow">Error 404</p>
-      <h1>Page not found</h1>
-      <p class="section__lead">
-        Whatever was supposed to be here, isn't. Maybe it never was — maybe
-        that's the real tomfoolery.
-      </p>
-    </header>
-    <nav class="notfound__links" aria-label="Places that do exist">
-      <a class="btn btn--primary" href={withBase('/')}>About me</a>
-      <a class="btn btn--ghost" href={withBase('/games/')}>Games</a>
-      <a class="btn btn--ghost" href={withBase('/reviews/')}>Reviews</a>
-    </nav>
-  </section>
+<BaseLayout title="Trail closed" description="This page does not exist." noindex>
+  <div class="lost">
+    <PageHead name="Trail closed" figure="404" map="lost">
+      <p>This page does not exist, or not any more. The trails on the signpost are open.</p>
+      <Fragment slot="signs">{links.map((l) => <Sign href={l.href}>{l.label}</Sign>)}</Fragment>
+    </PageHead>
+    <div class="barrier" aria-hidden="true"></div>
+  </div>
 </BaseLayout>
-
 <style>
-  .notfound { min-height: 45vh; }
-  .notfound__links { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+  .lost { position: relative; background: var(--meadow); min-height: 62vh; }
+  .barrier { position: relative; height: 54px; border-block: 3px solid #000; background: repeating-linear-gradient(115deg, #d8232a 0 46px, #fff 46px 92px); }
 </style>

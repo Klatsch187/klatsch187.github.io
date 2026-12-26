@@ -1,33 +1,41 @@
 ---
-/**
- * Games hub — renders a grid of cards from the games registry.
- * Add a game = add an entry to src/games/manifest.js (+ its module folder).
- */
+/** Games hub. To add one: an entry in src/games/manifest.js plus its folder. */
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import GameCard from '../../components/GameCard.astro';
+import PageHead from '../../components/PageHead.astro';
+import Sign from '../../components/Sign.astro';
 import { games } from '../../games/manifest.js';
+import { withBase } from '../../lib/paths.js';
 ---
-<BaseLayout title="Games" activeNav="games">
-  <section class="section container page-index">
-    <header class="section__head">
-      <p class="section__eyebrow">Off script</p>
-      <h1>Small games.<br /><em>Good detours.</em></h1>
-      <p class="section__lead">
-        A little curiosity, a little competition. Pick a game and stay a while.
-      </p>
-    </header>
-
-    {games.length === 0 ? (
-      <p class="placeholder-note">Something playful is on its way. Check back soon.</p>
-    ) : (
-      <div class="grid grid--cards games-grid">
-        {games.map((game) => <GameCard game={game} />)}
-      </div>
-    )}
+<BaseLayout title="Games" activeNav="games" description={`Small games in the browser: ${games.map((g) => g.title).join(' and ')}.`}>
+  <PageHead name="Games" figure={games.length} map="games">
+    <p>A bench by the trail. Five minutes, no account, and your best score stays on your device.</p>
+  </PageHead>
+  <section class="wrap block games" aria-label="Games">
+    {games.map((g) => (
+      <article>
+        <a href={withBase(`/games/${g.id}/`)} tabindex="-1" aria-hidden="true"><img src={withBase(g.thumbnail)} alt="" width="800" height="480" loading="lazy" /></a>
+        <h2>{g.title}</h2>
+        <p>{g.description}</p>
+        <Sign href={withBase(`/games/${g.id}/`)} figure={g.best && `<span data-best="${g.best.key}" data-unit="${g.best.unit}"></span>`}>Play</Sign>
+      </article>
+    ))}
   </section>
 </BaseLayout>
-
 <style>
-  .games-grid { max-width: 1000px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  @media (max-width: 640px) { .games-grid { grid-template-columns: 1fr; } }
+  .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 56px clamp(28px, 4vw, 64px); }
+  article { display: grid; gap: 12px; align-content: start; }
+  img { width: 100%; border: 2px solid var(--ink); }
+  h2 { margin-top: 8px; font-size: var(--step-2); }
+  article p { max-width: 46ch; min-height: 3.2em; }
 </style>
+<script>
+  import { createBestScore } from '../../games/best-score.js';
+  // Your own best score, on the sign.
+  const show = () => {
+    for (const el of document.querySelectorAll('[data-best]')) {
+      const best = createBestScore(el.dataset.best).get();
+      el.textContent = best ? `Your best: ${best} ${el.dataset.unit}` : '';
+    }
+  };
+  addEventListener('pageshow', show);
+</script>

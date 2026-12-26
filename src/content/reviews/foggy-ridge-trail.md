@@ -6,6 +6,7 @@ date: 2025-08-19
 tags: [hiking, outdoors, views]
 image: /images/reviews/trail.svg
 summary: Worth the 5am alarm — mostly.
+draft: true
 ---
 
 PLACEHOLDER review — replace with your own words.

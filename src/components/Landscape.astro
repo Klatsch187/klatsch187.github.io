@@ -1,0 +1,232 @@
+---
+/**
+ * The homepage: a scroll through a landscape shaped by a real run.
+ * Each <Stop> in the slot stands at a point `at` (0..1) along the trail.
+ * Without WebGL or JavaScript the still picture stays and everything is readable.
+ */
+import { heroRun, longDate, clock } from '../lib/workouts.js';
+import { buildTrail } from '../lib/terrain.js';
+import { withBase } from '../lib/paths.js';
+
+const trail = buildTrail(heroRun.trace, 240);
+const low = Math.min(...trail.map((p) => p.alt)), high = Math.max(...trail.map((p) => p.alt));
+const area = 'M0 100 ' + trail.map((p, i) => `L${((i / (trail.length - 1)) * 1000).toFixed(1)} ${(88 - ((p.alt - low) / (high - low)) * 72).toFixed(1)}`).join(' ') + ' L1000 100Z';
+---
+<section class="hike" data-hike>
+  <div class="hike__stage">
+    <picture>
+      <img class="hike__still hike__still--day" src={withBase('/images/landscape-day.webp')} alt="" width="1920" height="1080" fetchpriority="high" />
+      <img class="hike__still hike__still--night" src={withBase('/images/landscape-night.webp')} alt="" width="1920" height="1080" loading="lazy" />
+    </picture>
+    <div class="clouds" style={`--clouds: url("${withBase('/images/clouds.webp')}")`} aria-hidden="true"><i></i><i></i></div>
+    <canvas class="hike__canvas" aria-hidden="true"></canvas>
+  </div>
+  {/* Before paint: hold back the still picture if the map-to-landscape opening can play instead. */}
+  <script is:inline>
+    (function () {
+      var hike = document.currentScript.parentElement;
+      try {
+        if (scrollY > 40 || location.hash || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (!document.createElement('canvas').getContext('webgl2')) return;
+      } catch (e) { return; }
+      hike.dataset.opening = '';
+      // Slow connection: give up on the opening and show the picture.
+      setTimeout(function () { if (!hike.dataset.live) delete hike.dataset.opening; }, 1800);
+    })();
+  </script>
+  <div class="hike__stops"><slot /></div>
+  <div class="hud" data-hud aria-hidden="true" hidden>
+    <dl>
+      <div><dt>km</dt><dd data-km>0.0</dd></div>
+      <div><dt>m</dt><dd data-alt>0</dd></div>
+      <div class="hud__hr"><dt>bpm</dt><dd data-hr>0</dd></div>
+      <div class="hud__pace"><dt>per km</dt><dd data-pace>0:00</dd></div>
+    </dl>
+    <div class="hud__profile" data-profile>
+      <svg viewBox="0 0 1000 100" preserveAspectRatio="none">
+        <defs><clipPath id="hud-done"><rect data-clip x="0" y="0" width="0" height="100" /></clipPath></defs>
+        <path class="hud__all" d={area} />
+        <path class="hud__done" d={area} clip-path="url(#hud-done)" />
+      </svg>
+      <span class="hud__here" data-here></span>
+    </div>
+  </div>
+</section>
+<p class="visually-hidden">The landscape in the background follows the elevation of a {heroRun.km.toFixed(1)} km run on {longDate(heroRun.date)}, finished in {clock(heroRun.seconds)}.</p>
+
+<style>
+  .hike { position: relative; }
+  .hike__stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: linear-gradient(var(--sky) 6%, var(--haze) 44%); }
+  .hike__still, .hike__canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .hike[data-opening] .hike__stage { background: var(--meadow); }
+  .hike[data-opening][data-live] .hike__stage { background: linear-gradient(var(--sky) 6%, var(--haze) 44%); }
+  .hike[data-opening] .hike__still { visibility: hidden; }
+  .hike__canvas { opacity: 0; transition: opacity 700ms; }
+  .hike__canvas.is-ready { opacity: 1; }
+  /* Two layers of the same strip, sliding at different speeds behind the mountains. */
+  .clouds { position: absolute; inset: 0; opacity: 0; transition: opacity 1200ms 600ms; }
+  .hike[data-live] .clouds { opacity: 1; }
+  .clouds i { position: absolute; left: 0; width: calc(100% + var(--w)); height: calc(var(--w) * 0.1917); background: var(--clouds) 0 0 / var(--w) 100% repeat-x; animation: drift var(--time) linear infinite; }
+  .clouds i:first-child { --w: 1500px; --time: 260s; top: 10%; opacity: 0.6; }
+  .clouds i:last-child { --w: 2600px; --time: 190s; top: -6%; animation-delay: -70s; opacity: 0.92; }
+  :global(:root[data-theme='dark']) .clouds i { background: linear-gradient(#4b7288, #1d3b4d); -webkit-mask: var(--clouds) 0 0 / var(--w) 100% repeat-x; mask: var(--clouds) 0 0 / var(--w) 100% repeat-x; opacity: 0.42; }
+  @keyframes drift { to { transform: translateX(calc(-1 * var(--w))); } }
+  @media (max-width: 760px) { .clouds i:first-child { --w: 900px; } .clouds i:last-child { --w: 1500px; top: 2%; } }
+  :global(:root[data-theme='light']) .hike__still--night, :global(:root[data-theme='dark']) .hike__still--day { display: none; }
+  .hike__stops { position: relative; margin-top: -100vh; margin-top: -100svh; pointer-events: none; }
+  .hike__stops :global(.post) { pointer-events: auto; }
+
+  .hud { position: sticky; bottom: 0; z-index: 3; margin-top: -76px; display: grid; grid-template-columns: auto 1fr; align-items: stretch; height: 76px; background: color-mix(in srgb, var(--paper) 99%, transparent); /* 99%: see Nav.astro */ }
+  .hud[hidden] { display: none; }
+  dl { display: flex; align-items: center; gap: clamp(16px, 2.2vw, 34px); padding: 6px clamp(16px, 2.4vw, 32px) 0 var(--gap); font-variant-numeric: tabular-nums; }
+  dl div { display: flex; flex-direction: row-reverse; align-items: baseline; justify-content: flex-end; gap: 5px; }
+  dt { color: var(--ink-2); font-size: var(--step--1); }
+  dd { min-width: 1.6em; text-align: right; font-size: 1.65rem; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
+  [data-pace] { min-width: 2.2em; }
+  .hud__hr dd::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 8px; background: var(--red); transform: rotate(45deg); animation: beat calc(60s / var(--bpm, 120)) infinite; }
+  @keyframes beat { 0%, 45%, 100% { scale: 0.75; } 15% { scale: 1.25; } }
+  .hud__profile { position: relative; overflow: hidden; cursor: pointer; border-left: 2px solid var(--line); }
+  .hud__profile svg { width: 100%; height: 100%; }
+  .hud__all { fill: var(--line); }
+  .hud__done { fill: var(--red); }
+  .hud__here { position: absolute; inset-block: 0; left: 0; width: 2px; background: var(--ink); }
+  @media (max-width: 760px) {
+    .hud { grid-template-columns: 1fr; grid-template-rows: 1fr auto; height: 84px; margin-top: -84px; }
+    dl { justify-content: space-between; gap: 10px; padding: 4px var(--gap) 0; }
+    dd { font-size: 1.2rem; }
+    .hud__profile { height: 38px; border-left: 0; }
+  }
+</style>
+
+<script>
+  import { heroRun, clock } from '../lib/workouts.js';
+
+  const hike = document.querySelector('[data-hike]');
+  const canvas = hike?.querySelector('canvas');
+  const stops = [...(hike?.querySelectorAll('[data-stop]') ?? [])].map((el) => ({
+    el,
+    at: Number(el.dataset.stop),
+    side: el.dataset.side,
+    label: el.dataset.label,
+    href: el.dataset.href,
+  }));
+
+  async function start() {
+    // Probe first: without WebGL the still picture simply stays.
+    if (!document.createElement('canvas').getContext('webgl2')) return;
+    const { createLandscape } = await import('../scripts/landscape.js');
+    const trace = heroRun.trace;
+    const land = createLandscape(canvas, trace, stops.filter((s) => s.label), {
+      theme: document.documentElement.dataset.theme,
+    });
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const hud = hike.querySelector('[data-hud]');
+    const part = (name) => hud.querySelector(`[data-${name}]`);
+    const [km, alt, hr, pace, clip, here] = ['km', 'alt', 'hr', 'pace', 'clip', 'here'].map(part);
+    hud.hidden = false;
+
+    // Scroll position at which each stop is centred.
+    let anchors = [];
+    function measure() {
+      const top = hike.getBoundingClientRect().top + scrollY;
+      const max = hike.offsetHeight - innerHeight;
+      anchors = stops.map((s, i) => {
+        const post = s.el.querySelector('.post');
+        const box = post.getBoundingClientRect();
+        const centre = box.top + scrollY - top + Math.min(box.height, innerHeight) / 2 - innerHeight / 2;
+        return { y: i === 0 ? 0 : i === stops.length - 1 ? max : centre, at: s.at, side: s.side === 'left' ? -1 : 1 };
+      });
+    }
+    const mix = (a, b, t) => a + (b - a) * t;
+    function locate() {
+      const y = scrollY - (hike.getBoundingClientRect().top + scrollY);
+      let i = 0;
+      while (i < anchors.length - 2 && y > anchors[i + 1].y) i++;
+      const a = anchors[i], b = anchors[i + 1];
+      const t = Math.min(1, Math.max(0, (y - a.y) / (b.y - a.y || 1)));
+      const s = t * t * (3 - 2 * t);
+      return { p: mix(a.at, b.at, mix(t, s, 0.6)), side: mix(a.side, b.side, s) };
+    }
+
+    // With reduced motion the picture never glides: it cuts from stop to stop.
+    function still() {
+      const y = scrollY - (hike.getBoundingClientRect().top + scrollY);
+      const a = anchors.reduce((best, s) => (Math.abs(s.y - y) < Math.abs(best.y - y) ? s : best));
+      return { p: a.at, side: a.side };
+    }
+
+    let shown = locateSafe(), frame = 0;
+    function locateSafe() { measure(); return calm ? still() : locate(); }
+
+    function paint() {
+      land.set(shown.p, shown.side);
+      const point = land.trail[Math.round(shown.p * (land.trail.length - 1))];
+      const i = Math.round(point.index);
+      const bpm = trace.hr[i] ?? heroRun.avgHr;
+      const kmh = trace.kmh[i] || heroRun.km / (heroRun.seconds / 3600);
+      km.textContent = point.km.toFixed(1);
+      alt.textContent = Math.round(point.alt);
+      hr.textContent = bpm;
+      hud.style.setProperty('--bpm', bpm);
+      pace.textContent = clock(Math.min(3600 / kmh, 899));
+      clip.setAttribute('width', shown.p * 1000);
+      here.style.left = `${shown.p * 100}%`;
+    }
+    // Follow the scroll with a little weight.
+    function tick() {
+      frame = 0;
+      const target = calm ? still() : locate();
+      const k = calm ? 1 : 0.14;
+      shown = { p: mix(shown.p, target.p, k), side: mix(shown.side, target.side, k) };
+      if (Math.abs(shown.p - target.p) < 0.00008 && Math.abs(shown.side - target.side) < 0.002) shown = target;
+      else frame = requestAnimationFrame(tick);
+      paint();
+    }
+    const wake = () => { if (!frame) frame = requestAnimationFrame(tick); };
+
+    addEventListener('scroll', wake, { passive: true });
+    addEventListener('resize', () => { measure(); land.resize(); wake(); });
+    addEventListener('themechange', (e) => land.setTheme(e.detail.theme));
+    document.fonts?.ready.then(() => { measure(); wake(); });
+
+    // Click the profile to go to that kilometre.
+    part('profile').addEventListener('click', (e) => {
+      const box = e.currentTarget.getBoundingClientRect();
+      const p = (e.clientX - box.left) / box.width;
+      let i = 0;
+      while (i < anchors.length - 2 && p > anchors[i + 1].at) i++;
+      const a = anchors[i], b = anchors[i + 1];
+      const y = mix(a.y, b.y, Math.min(1, Math.max(0, (p - a.at) / (b.at - a.at))));
+      scrollTo({ top: hike.getBoundingClientRect().top + scrollY + y });
+    });
+
+    // If the graphics card drops the scene, fall back to the still picture.
+    canvas.addEventListener('webglcontextlost', () => {
+      canvas.classList.remove('is-ready');
+      delete hike.dataset.opening;
+    });
+
+    // The signposts in the landscape lead somewhere too.
+    const over = (e) => {
+      const box = canvas.getBoundingClientRect();
+      return land.pick(e.clientX - box.left, e.clientY - box.top);
+    };
+    canvas.addEventListener('pointermove', (e) => { canvas.style.cursor = over(e)?.href ? 'pointer' : ''; });
+    canvas.addEventListener('click', (e) => { const stop = over(e); if (stop?.href) location.href = stop.href; });
+
+    paint();
+    const opening = 'opening' in hike.dataset && scrollY < 40;
+    hike.dataset.live = 'true';
+    if (opening) land.unfold();
+    else land.drawNow();
+    canvas.classList.add('is-ready');
+  }
+
+  if (canvas) {
+    start().catch((error) => {
+      delete hike.dataset.opening;
+      console.warn('Landscape not available, showing the still picture.', error);
+    });
+  }
+</script>

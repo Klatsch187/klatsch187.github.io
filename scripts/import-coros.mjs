@@ -29,6 +29,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(__dirname, '..');
 const dataDir = join(repoRoot, 'src', 'data');
 const outPath = join(dataDir, 'ironman-training.json');
+const workoutsPath = join(dataDir, 'workouts.json');
 const config = JSON.parse(readFileSync(join(dataDir, 'ironman-config.json'), 'utf8'));
 
 const srcDir = resolve(repoRoot, process.argv[2] || process.env.COROS_DIR || 'coros-exports');
@@ -50,10 +51,10 @@ function parseFit(buffer) {
   return new Promise((res) => {
     parser.parse(buffer, (err, data) => {
       if (err) {
-        res([]);
+        res({ sessions: [], records: [], lengths: [] });
         return;
       }
-      res(data.sessions ?? []);
+      res({ sessions: data.sessions ?? [], records: data.records ?? [], lengths: data.lengths ?? [] });
     });
   });
 }
@@ -62,13 +63,14 @@ function parseFit(buffer) {
 async function loadActivities() {
   if (!existsSync(srcDir)) return null; // signal "no source dir"
   const files = readdirSync(srcDir).filter((f) => f.toLowerCase().endsWith('.fit'));
-  if (!files.length) return [];
+  if (!files.length) return { activities: [], workouts: [] };
 
   const activities = [];
+  const workouts = [];
   for (const file of files) {
-    let sessions;
+    let sessions, records, lengths;
     try {
-      sessions = await parseFit(readFileSync(join(srcDir, file)));
+      ({ sessions, records, lengths } = await parseFit(readFileSync(join(srcDir, file))));
     } catch (e) {
       console.warn(`[import-coros] Skipping unreadable ${file}: ${e.message}`);
       continue;
@@ -87,9 +89,89 @@ async function loadActivities() {
         dist: s.total_distance ?? 0, // metres (lengthUnit: 'm')
         hr: s.avg_heart_rate || null,
       });
+      const workout = sessions.length === 1 ? workoutTrace(bucket, s, records, lengths) : null;
+      if (workout) workouts.push(workout);
     }
   }
-  return activities;
+  return { activities, workouts };
+}
+
+/**
+ * One replayable workout for the public site.
+ *
+ * PRIVACY: this is an allowlist. Only the fields named below leave the .FIT
+ * file. GPS position is never read, and only the calendar date is kept, not the
+ * time of day. tests/import-coros.test.mjs fails if a location ever appears.
+ */
+export function workoutTrace(sport, session, records, lengths = [], samples = 480) {
+  const start = new Date(session.start_time ?? NaN).getTime();
+  const rows = records
+    .map((r) => ({ ...r, t: (new Date(r.timestamp).getTime() - start) / 1000 }))
+    .filter((r) => Number.isFinite(r.t) && r.t >= 0)
+    .sort((a, b) => a.t - b.t);
+  if (!Number.isFinite(start) || rows.length < 2) return null;
+
+  // Skip the time the watch was paused, so kilometre splits match the watch.
+  // In a pool the rests belong to the picture, so that clock keeps running.
+  if (sport !== 'swim') {
+    let paused = 0;
+    for (let i = 1, before = rows[0].t; i < rows.length; i++) {
+      const raw = rows[i].t;
+      if (raw - before > 5) paused += raw - before - 1;
+      before = raw;
+      rows[i].t = raw - paused;
+    }
+  }
+
+  const end = rows.at(-1).t;
+  const num = (v) => (Number.isFinite(v) ? v : null);
+  const mean = (list, key) => {
+    const values = list.map((r) => num(r[key])).filter((v) => v !== null);
+    return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+  };
+  const round = (v, digits = 0) => (v === null ? null : +v.toFixed(digits));
+
+  const n = Math.min(samples, rows.length);
+  const trace = { t: [], km: [], alt: [], hr: [], kmh: [], watt: [] };
+  let cursor = 0;
+  let km = 0;
+  for (let i = 0; i < n; i++) {
+    const until = (end * (i + 1)) / n;
+    const bin = [];
+    while (cursor < rows.length && rows[cursor].t <= until) bin.push(rows[cursor++]);
+    km = Math.max(km, ...bin.map((r) => (num(r.distance) ?? 0) / 1000));
+    trace.t.push(Math.round(until));
+    trace.km.push(round(km, 3));
+    trace.alt.push(round(mean(bin, 'altitude'), 1));
+    trace.hr.push(round(mean(bin, 'heart_rate')));
+    trace.kmh.push(round(mean(bin, 'speed'), 1));
+    trace.watt.push(round(mean(bin, 'power')));
+  }
+  // Drop channels the watch did not record (e.g. elevation in a pool).
+  for (const key of Object.keys(trace)) if (trace[key].every((v) => v === null)) delete trace[key];
+
+  const date = iso(start);
+  return {
+    id: `${sport}-${date}`,
+    sport,
+    date,
+    km: round((session.total_distance ?? 0) / 1000, 3),
+    seconds: Math.round(session.total_timer_time ?? end),
+    ascent: num(session.total_ascent),
+    avgHr: num(session.avg_heart_rate),
+    maxHr: num(session.max_heart_rate),
+    ...(sport === 'swim' && {
+      pool: num(session.pool_length),
+      // [start second, seconds taken] for every length actually swum.
+      lengths: lengths
+        .filter((l) => l.length_type === 'active')
+        .map((l) => [
+          Math.round((new Date(l.start_time).getTime() - start) / 1000),
+          Math.round(l.total_timer_time ?? l.total_elapsed_time ?? 0),
+        ]),
+    }),
+    trace,
+  };
 }
 
 export function aggregate(activities, settings = config, now = new Date()) {
@@ -181,17 +263,40 @@ export function aggregate(activities, settings = config, now = new Date()) {
   };
 }
 
-async function main() {
-  const activities = await loadActivities();
+/** Adds new workouts to the ones already committed; the same sport and day is replaced. */
+export function mergeWorkouts(existing, incoming) {
+  const byId = new Map([...existing, ...incoming].map((w) => [w.id, w]));
+  return [...byId.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
 
-  if (activities === null) {
+function writeWorkouts(workouts) {
+  if (!workouts.length) return;
+  const existing = existsSync(workoutsPath) ? JSON.parse(readFileSync(workoutsPath, 'utf8')).workouts : [];
+  const out = {
+    _README:
+      'GENERATED by `npm run import:coros`. Replayable workouts without any GPS position or time of day.',
+    workouts: mergeWorkouts(existing, workouts),
+  };
+  const temporaryPath = `${workoutsPath}.tmp`;
+  writeFileSync(temporaryPath, JSON.stringify(out) + '\n');
+  renameSync(temporaryPath, workoutsPath);
+  console.log(`[import-coros] ${out.workouts.length} replayable workouts in ${workoutsPath}`);
+}
+
+async function main() {
+  const loaded = await loadActivities();
+
+  if (loaded === null) {
     console.log(`[import-coros] No '${srcDir}' folder — keeping committed data. (Export .FIT files from COROS into it; see README.)`);
     process.exit(0);
   }
+  const { activities, workouts } = loaded;
   if (!activities.length) {
     console.log('[import-coros] No swim/bike/run sessions found in the .FIT files — keeping committed data.');
     process.exit(0);
   }
+
+  writeWorkouts(workouts);
 
   const { weeks, totals } = aggregate(activities);
   if (!totals.sessions) {

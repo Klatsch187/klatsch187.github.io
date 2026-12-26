@@ -1,0 +1,195 @@
+---
+/** What would the goal take? Three sliders, one finish time. All maths in src/lib/race.js. */
+import config from '../data/ironman-config.json';
+import { LEGS, race, startingSpeeds } from '../lib/race.js';
+import { clock, latest, longDate, tempo } from '../lib/workouts.js';
+import { parseHMS } from '../lib/ironman.js';
+
+const FALLBACK = { swim: 2.6, bike: 28, run: 9 };
+const LIMITS = { swim: [1.8, 4.6, 0.01], bike: [18, 45, 0.1], run: [6, 17, 0.02] };
+const NAMES = { swim: 'Swim', bike: 'Bike', run: 'Run' };
+
+const newest = Object.fromEntries(LEGS.map((leg) => [leg, latest(leg)]));
+const start = startingSpeeds(newest, config.model.paceFactors);
+const speeds = Object.fromEntries(LEGS.map((leg) => [leg, start[leg] ?? FALLBACK[leg]]));
+const minutes = config.model.transitionMinutes;
+const goal = parseHMS(config.goalFinish);
+const now = race(speeds, config.raceDistanceKm, minutes);
+const hours = goal / 3600;
+const fade = Math.round((config.model.paceFactors.run - 1) * 100);
+// First paint of the bar; the script takes over from here.
+const end = Math.max(Math.ceil(Math.max(now.total, goal) / 3600 + 0.35), hours + 1) * 3600;
+const pct = (seconds, of = end) => `${((seconds / of) * 100).toFixed(2)}%`;
+const payload = { speeds, minutes, goal, distances: config.raceDistanceKm, limits: LIMITS };
+const from = {
+  swim: newest.swim && `From my swim on ${longDate(newest.swim.date, { day: 'numeric', month: 'long' })}`,
+  bike: newest.bike && `From my ride on ${longDate(newest.bike.date, { day: 'numeric', month: 'long' })}`,
+  run: newest.run && `From my run on ${longDate(newest.run.date, { day: 'numeric', month: 'long' })}${fade ? `, ${fade}% slower for tired legs` : ''}`,
+};
+---
+<section class="wrap block calc" id="calculator" data-calc={JSON.stringify(payload)}>
+  <div class="calc__top">
+    <div class="block__head">
+      <h2>What {hours} hours would take</h2>
+      <p class="lead">Race the whole thing at the pace of my latest swim, ride and run, and this is the finish time. Move a slider to see what helps.</p>
+    </div>
+    <div class="calc__result" aria-live="polite">
+      <p class="calc__time num" data-total>{clock(now.total)}</p>
+      <p class="calc__gap" data-gap>{clock(Math.abs(now.total - goal))} {now.total > goal ? 'over' : 'under'} the goal</p>
+    </div>
+  </div>
+
+  <div class="bar" data-bar aria-hidden="true">
+    <div class="bar__goal" data-goal style={`left:${pct(goal)}`}><span>{clock(goal).slice(0, -3)}</span></div>
+    <div class="bar__sign" data-sign style={`width:${pct(now.total)}`}>
+      <div class="bar__leg bar__leg--swim" data-seg="swim" style={`width:${pct(now.legs.swim, now.total)}`}><span>Swim</span></div>
+      <div class="bar__leg bar__leg--gap" data-seg="T1" style={`width:${pct(now.legs.T1, now.total)}`}></div>
+      <div class="bar__leg bar__leg--bike" data-seg="bike" style={`width:${pct(now.legs.bike, now.total)}`}><span>Bike</span></div>
+      <div class="bar__leg bar__leg--gap" data-seg="T2" style={`width:${pct(now.legs.T2, now.total)}`}></div>
+      <div class="bar__leg bar__leg--run" data-seg="run" style={`width:${pct(now.legs.run, now.total)}`}><span>Run</span></div>
+    </div>
+    <div class="bar__ticks" data-ticks></div>
+  </div>
+
+  <div class="legs">
+    {LEGS.map((leg) => {
+      const pace = tempo(leg, speeds[leg]);
+      const [min, max, step] = LIMITS[leg];
+      return (
+        <div class={`leg leg--${leg}`} data-leg={leg}>
+          <div class="leg__head"><h3>{NAMES[leg]}</h3><span>{config.raceDistanceKm[leg]} km</span></div>
+          <p class="leg__pace"><strong class="num" data-pace>{pace.value}</strong> <span>{pace.unit}</span></p>
+          <label class="visually-hidden" for={`leg-${leg}`}>{NAMES[leg]} speed, faster to the right</label>
+          <input type="range" id={`leg-${leg}`} min={min} max={max} step={step} value={speeds[leg]} aria-valuetext={`${pace.value} ${pace.unit}`} data-slider />
+          <p class="leg__time"><span>Takes</span> <strong class="num" data-time>{clock(now.legs[leg])}</strong></p>
+          <p class="leg__need" data-need></p>
+          <button class="btn leg__try" type="button" data-try hidden>Try it</button>
+          <p class="note">{from[leg] ?? 'No workout imported yet, so this is a guess.'}</p>
+        </div>
+      );
+    })}
+  </div>
+  <div class="calc__foot">
+    <label for="leg-change">Both changing zones together: <strong class="num"><span data-change>{minutes}</span> min</strong></label>
+    <input type="range" id="leg-change" min="2" max="25" step="1" value={minutes} data-change-slider />
+    <button class="btn" type="button" data-reset>Back to my own pace</button>
+  </div>
+  <p class="note">A rough sum, not a prediction: it knows nothing about hills, wind, food or how the last 10 km feel.</p>
+</section>
+
+<style>
+  .calc { scroll-margin-top: 70px; }
+  .calc__top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 48px; align-items: end; }
+  .calc__top .block__head { margin: 0; }
+  .calc__result { text-align: right; }
+  .calc__time { min-height: 0.95em; font-size: clamp(3.6rem, 2rem + 7vw, 8rem); font-weight: 700; line-height: 0.95; letter-spacing: -0.03em; }
+  .calc__gap { margin-top: 14px; font-size: var(--step-1); font-weight: 600; }
+
+  .bar { position: relative; margin: 74px 0 clamp(36px, 5vw, 64px); }
+  .bar__sign { display: flex; height: clamp(58px, 7vw, 92px); clip-path: polygon(0 0, calc(100% - 30px) 0, 100% 50%, calc(100% - 30px) 100%, 0 100%); }
+  .bar__leg { display: flex; align-items: center; min-width: 0; padding: 4px 0 0 16px; overflow: hidden; container-type: inline-size; font-size: var(--step-1); font-weight: 700; color: #fff; white-space: nowrap; }
+  @container (max-width: 46px) { .bar__leg span { display: none; } }
+  .bar__leg--swim { background: var(--swim); }
+  .bar__leg--bike { background: var(--bike); color: #000; }
+  .bar__leg--run { background: var(--run); }
+  .bar__leg--gap { padding: 0; background: var(--paper); border-block: 2px solid var(--ink); }
+  .bar__goal { position: absolute; z-index: 1; top: -34px; bottom: 26px; width: 4px; margin-left: -2px; background: var(--ink); box-shadow: 0 0 0 2px var(--paper); }
+  .bar__goal span { position: absolute; bottom: 100%; left: 50%; translate: -50% 0; padding: 4px 10px 0; background: #fff; color: #000; border: 2px solid #000; font-weight: 700; line-height: 1.35; }
+  .bar__ticks { position: relative; height: 30px; color: var(--ink-2); font-size: var(--step--1); }
+  .bar__ticks :global(span) { position: absolute; top: 8px; translate: -50% 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .bar__ticks :global(span:first-child) { translate: 0 0; }
+  .bar__ticks :global(span.end) { translate: -100% 0; }
+
+  .legs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(24px, 3.5vw, 56px); }
+  .leg { display: grid; align-content: start; gap: 8px; padding-top: 16px; border-top: 8px solid var(--track); }
+  .leg--swim { --track: var(--swim); }
+  .leg--bike { --track: var(--bike); }
+  .leg--run { --track: var(--run); }
+  .leg__head { display: flex; align-items: baseline; justify-content: space-between; }
+  .leg__head span, .leg__pace span, .leg__time span { color: var(--ink-2); }
+  .leg__pace strong { font-size: var(--step-3); line-height: 1; letter-spacing: -0.02em; }
+  .leg__time strong { font-size: var(--step-1); }
+  .leg__need { min-height: 3.2em; }
+  .leg__try { justify-self: start; min-height: 42px; padding: 6px 16px 3px; }
+  .leg .note { margin-top: 6px; }
+  .calc__foot { --track: var(--ink); display: grid; grid-template-columns: auto minmax(120px, 300px) 1fr; align-items: center; gap: 12px 24px; margin: 36px 0 20px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .calc__foot .btn { justify-self: end; }
+  @media (max-width: 860px) {
+    .calc__top { grid-template-columns: minmax(0, 1fr); }
+    .calc__result { text-align: left; }
+    .legs { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+    .leg__need { min-height: 0; }
+    .calc__foot { grid-template-columns: minmax(0, 1fr); }
+    .calc__foot .btn { justify-self: start; }
+    .bar__leg { padding-left: 9px; font-size: 1rem; }
+  }
+</style>
+
+<script>
+  import { LEGS, race, speedNeeded } from '../lib/race.js';
+  import { clock, tempo } from '../lib/workouts.js';
+  import { confetti } from '../scripts/confetti.js';
+  import { rollingNumber } from '../scripts/rolling-number.js';
+
+  const root = document.querySelector('[data-calc]');
+  if (root) {
+    const start = JSON.parse(root.dataset.calc);
+    const { goal, distances, limits } = start;
+    let speeds = { ...start.speeds }, minutes = start.minutes, moved = false;
+    const $ = (selector, from = root) => from.querySelector(selector);
+    const legs = Object.fromEntries(LEGS.map((leg) => [leg, $(`[data-leg="${leg}"]`)]));
+    const total = rollingNumber($('[data-total]'));
+    let celebrated = false;
+    const say = (leg, kmh) => { const t = tempo(leg, kmh); return `${t.value} ${t.unit}`; };
+
+    function update() {
+      const now = race(speeds, distances, minutes);
+      const gap = now.total - goal;
+      total(clock(now.total));
+      // Under the goal for the first time on this visit: that deserves something.
+      if (gap <= 0 && !celebrated) { celebrated = true; if (moved) confetti($('[data-goal]')); }
+      $('[data-gap]').textContent = Math.abs(gap) < 30 ? 'Right on the goal' : `${clock(Math.abs(gap))} ${gap > 0 ? 'over' : 'under'} the goal`;
+
+      // The bar is a sign: its tip is the finish line. Scale is in hours.
+      const end = Math.max(Math.ceil(Math.max(now.total, goal) / 3600 + 0.35), goal / 3600 + 1) * 3600;
+      const pct = (s) => `${(s / end) * 100}%`;
+      $('[data-sign]').style.width = pct(now.total);
+      for (const [key, seconds] of Object.entries(now.legs)) $(`[data-seg="${key}"]`).style.width = `${(seconds / now.total) * 100}%`;
+      $('[data-goal]').style.left = pct(goal);
+      const every = end > 14 * 3600 || root.clientWidth < 600 ? 3 : 2;
+      $('[data-ticks]').innerHTML = Array.from({ length: Math.floor(end / 3600 / every) + 1 }, (_, i) => `<span style="left:${pct(i * every * 3600)}"${i * every * 3600 > end * 0.97 ? ' class="end"' : ''}>${i * every} h</span>`).join('');
+
+      for (const leg of LEGS) {
+        const el = legs[leg], slider = $('[data-slider]', el), pace = tempo(leg, speeds[leg]);
+        $('[data-pace]', el).textContent = pace.value;
+        $('[data-time]', el).textContent = clock(now.legs[leg]);
+        slider.value = speeds[leg];
+        const [min, max] = limits[leg];
+        slider.style.setProperty('--fill', `${Math.min(100, Math.max(0, ((speeds[leg] - min) / (max - min)) * 100))}%`);
+        slider.setAttribute('aria-valuetext', `${pace.value} ${pace.unit}, finish ${clock(now.total)}`);
+
+        const needed = speedNeeded(leg, speeds, distances, minutes, goal);
+        const possible = needed !== null && needed <= limits[leg][1];
+        const need = $('[data-need]', el), button = $('[data-try]', el);
+        button.hidden = true;
+        if (Math.abs(gap) < 30) need.textContent = 'Nothing more needed here.';
+        else if (gap < 0) need.textContent = needed <= limits[leg][0] ? 'Could take it as easy as you like.' : `Could ease off to ${say(leg, needed)}.`;
+        else if (!possible) need.textContent = needed === null ? 'No speed here is enough on its own.' : `On its own it would need ${say(leg, needed)}. Not happening.`;
+        else {
+          need.textContent = `On its own it would need ${say(leg, needed)}.`;
+          button.hidden = false;
+          button.onclick = () => { speeds[leg] = needed; update(); };
+        }
+      }
+      $('[data-change]').textContent = minutes;
+      $('[data-change-slider]').style.setProperty('--fill', `${((minutes - 2) / 23) * 100}%`);
+    }
+
+    for (const leg of LEGS) $('[data-slider]', legs[leg]).addEventListener('input', (e) => { speeds[leg] = Number(e.target.value); update(); });
+    $('[data-change-slider]').addEventListener('input', (e) => { minutes = Number(e.target.value); update(); });
+    $('[data-reset]').addEventListener('click', () => { speeds = { ...start.speeds }; minutes = start.minutes; $('[data-change-slider]').value = minutes; update(); });
+    addEventListener('resize', update);
+    update();
+    moved = true;
+  }
+</script>

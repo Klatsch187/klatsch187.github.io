@@ -1,0 +1,48 @@
+---
+import { render } from 'astro:content';
+import { Image } from 'astro:assets';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHead from '../../components/PageHead.astro';
+import Sign from '../../components/Sign.astro';
+import { published } from '../../lib/site.js';
+
+const entries = (await published('projects')).sort((a, b) => a.data.order - b.data.order);
+const projects = await Promise.all(entries.map(async (e) => ({ id: e.id, ...e.data, Content: (await render(e)).Content })));
+---
+<BaseLayout title="Projects" activeNav="projects" description={`Apps and other things by Klatsch187: ${projects.map((p) => p.title).join(', ')}.`}>
+  <PageHead name="Projects" figure={projects.length} map="projects">
+    <p>Software, so far.</p>
+    <Fragment slot="signs">{projects.map((p) => <Sign href={`#${p.id}`}>{p.title}</Sign>)}</Fragment>
+  </PageHead>
+
+  {projects.map((p) => (
+    <article class="wrap block project" id={p.id}>
+      <div class="project__text">
+        <h2>{p.title}</h2>
+        <p class="lead">{p.summary}</p>
+        <div class="prose"><p.Content /></div>
+        <dl>
+          <div><dt>Year</dt><dd>{p.year}</dd></div>
+          {p.built.length > 0 && <div><dt>Built with</dt><dd>{p.built.join(', ')}</dd></div>}
+          {p.status && <div><dt>Status</dt><dd>{p.status}</dd></div>}
+        </dl>
+        {p.links.length > 0 && <div class="signs">{p.links.map((l) => <Sign href={l.url}>{l.label}</Sign>)}</div>}
+      </div>
+      {p.image && <Image class="project__shot" src={p.image} alt={p.imageAlt ?? ''} widths={[640, 1000, 1500]} sizes="(max-width: 960px) 92vw, 760px" format="webp" quality={86} />}
+    </article>
+  ))}
+  {import.meta.env.DEV && <p class="wrap"><span class="dev-note" style="display:block">Only you see this note. Add a project by copying <code>src/content/projects/draft-example.md</code> and removing <code>draft: true</code>.</span></p>}
+</BaseLayout>
+<style>
+  .project { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px clamp(32px, 5vw, 80px); align-items: start; scroll-margin-top: 60px; }
+  .project + .project { padding-top: 0; }
+  .project__text { display: grid; gap: 20px; }
+  .prose { display: grid; gap: 12px; }
+  .project__shot { width: 100%; border: 2px solid var(--ink); }
+  dl { display: grid; gap: 6px; }
+  dl div { display: grid; grid-template-columns: 6.5em 1fr; gap: 12px; }
+  dt { color: var(--ink-2); }
+  dd { font-weight: 600; }
+  .signs { max-width: 420px; }
+  @media (max-width: 960px) { .project { grid-template-columns: minmax(0, 1fr); } .project__shot { order: -1; } }
+</style>

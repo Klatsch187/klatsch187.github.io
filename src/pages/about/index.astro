@@ -1,15 +1,49 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import AboutSections from '../../components/AboutSections.astro';
-import { withBase } from '../../lib/paths.js';
+import PageHead from '../../components/PageHead.astro';
+import Sign from '../../components/Sign.astro';
+import Panorama from '../../components/Panorama.astro';
+import Timeline from '../../components/Timeline.astro';
+import profile from '../../data/profile.json';
 ---
-<BaseLayout title="About" activeNav="about">
-  <section class="container page-index about-page-head">
-    <a class="text-link chapter-page__back" href={withBase('/')}>← All field notes</a>
-    <header class="section__head">
-      <p class="section__eyebrow">Behind the field notes</p>
-      <h1>About the <em>human.</em></h1>
-    </header>
+<BaseLayout title="About" activeNav="about" description={`${profile.name}: ${profile.tagline}`}>
+  <PageHead name={profile.name} figure={`${profile.home.name} ${profile.home.altitude} m`} map="about">
+    <p>{profile.tagline}</p>
+    <Fragment slot="signs">{profile.links.map((l) => <Sign href={l.url}>{l.label}</Sign>)}</Fragment>
+  </PageHead>
+
+  <section class="wrap block">
+    <h2 class="visually-hidden">Facts</h2>
+    <dl class="facts">
+      {profile.quickFacts.map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}
+    </dl>
   </section>
-  <AboutSections />
+
+  <section class="wrap block">
+    <div class="block__head"><h2>The view from here</h2><p class="lead">What stands out in me, and what is more of a hill.</p></div>
+    <Panorama />
+  </section>
+
+  <section class="wrap block way">
+    <div class="block__head way__head"><h2>The way so far</h2><p class="lead">Every trip I can put a year on, and what comes next.</p></div>
+    <Timeline />
+  </section>
+
+  <section class="quote">
+    <figure class="wrap">
+      <blockquote>{profile.quote.text}</blockquote>
+      <figcaption>{profile.quote.source}</figcaption>
+    </figure>
+  </section>
 </BaseLayout>
+<style>
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 28px 40px; }
+  .facts dt { color: var(--ink-2); }
+  .facts dd { font-size: var(--step-2); font-weight: 700; line-height: 1.15; letter-spacing: -0.015em; text-wrap: balance; }
+  .way { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 32px clamp(32px, 6vw, 96px); align-items: start; }
+  .way__head { position: sticky; top: 100px; margin: 0; }
+  .quote { background: var(--sign); color: #000; padding-block: clamp(56px, 8vw, 112px); }
+  blockquote { max-width: 24ch; font-size: clamp(2rem, 1.2rem + 3.4vw, 4.4rem); font-weight: 700; line-height: 1.06; letter-spacing: -0.025em; text-wrap: balance; }
+  .quote figcaption { margin-top: 26px; font-size: var(--step-1); }
+  @media (max-width: 860px) { .way { grid-template-columns: minmax(0, 1fr); } .way__head { position: static; } }
+</style>

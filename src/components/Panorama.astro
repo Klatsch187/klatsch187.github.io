@@ -1,0 +1,45 @@
+---
+/** Traits as a summit panorama, like the boards at Swiss viewpoints. Data: src/data/traits.json */
+import traits from '../data/traits.json';
+import { panorama } from '../lib/panorama.js';
+const p = panorama(traits.axes, traits.max);
+---
+<figure class="pano">
+  <div class="pano__scroll" tabindex="0" role="region" aria-label="Panorama of traits, scrolls sideways on small screens">
+    <svg viewBox={`0 0 ${p.width} ${p.height}`} role="img" aria-label={`Mountains named after traits, as high as their score out of ${traits.max}: ${traits.axes.map((t) => `${t.trait} ${t.value}`).join(', ')}.`}>
+      <path d={p.far} class="far" />
+      {p.mountains.map((m) => (
+        <g>
+          <path d={m.light} class="light" />
+          <path d={m.shade} class="shade" />
+          <path d={m.snow} class="snow" />
+          <path d={m.snowShade} class="snow snow--shade" />
+        </g>
+      ))}
+      <path d={p.near} class="near" />
+      <path d={p.trees} class="trees" />
+      <path d={p.front} class="front" />
+      {p.peaks.map((t) => (
+        <g>
+          <line x1={t.x} x2={t.x} y1={70} y2={t.y - 6} />
+          <text x={t.x} y="32" class="name">{t.trait}</text>
+          <text x={t.x} y="58" class="score">{t.value}</text>
+        </g>
+      ))}
+    </svg>
+  </div>
+  <figcaption class="note">Heights out of {traits.max}, measured by me, about me.</figcaption>
+</figure>
+<style>
+  .pano { --rock: #e6dcc6; --rock-shade: #93a0bb; --snow: #ffffff; --snow-shade: #cbd6ea; --far: #c6d6df; --front: #c3d597; --tree: #6f9a5c; display: grid; gap: 14px; }
+  :global(:root[data-theme='dark']) .pano { --rock: #5b7281; --rock-shade: #2b4152; --snow: #dce8ee; --snow-shade: #8ea8b8; --far: #1d3a4b; --front: #1c3d3a; --tree: #3c6a5b; }
+  .pano__scroll { overflow-x: auto; background: linear-gradient(var(--sky), var(--haze) 70%); }
+  svg { min-width: 860px; width: 100%; height: auto; }
+  .far { fill: var(--far); } .light { fill: var(--rock); } .shade { fill: var(--rock-shade); }
+  .snow { fill: var(--snow); } .snow--shade { fill: var(--snow-shade); }
+  .near { fill: var(--meadow); } .front { fill: var(--front); } .trees { fill: var(--tree); }
+  line { stroke: var(--ink); stroke-width: 1.5; }
+  text { fill: var(--ink); text-anchor: middle; }
+  .name { font-size: 21px; font-weight: 700; }
+  .score { font-size: 19px; }
+</style>

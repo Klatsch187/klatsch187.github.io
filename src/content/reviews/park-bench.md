@@ -5,6 +5,7 @@ rating: 4
 date: 2025-09-07
 tags: [quiet, free, underrated]
 summary: A review of a bench. Yes, really.
+draft: true
 ---
 
 PLACEHOLDER review — replace with your own words.

@@ -1,43 +1,53 @@
 ---
 /**
- * Game player — one prerendered page per registry entry (/games/<id>/).
- * The actual game code is dynamically imported on the client, so each game
- * ships as its own lazy-loaded chunk.
+ * Game player: one page per registry entry (/games/<id>/). The game's code is
+ * imported on the client, so every game is its own lazy-loaded chunk.
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Sign from '../../components/Sign.astro';
 import { games } from '../../games/manifest.js';
 import { withBase } from '../../lib/paths.js';
 
-// Prerender a static route for every registered game.
 export function getStaticPaths() {
   return games.map((g) => ({ params: { id: g.id }, props: { game: g } }));
 }
-
 const { game } = Astro.props;
+const others = games.filter((g) => g.id !== game.id);
 ---
-<BaseLayout title={game.title} activeNav="games">
-  <section class="section container game-page">
-    <a class="game-page__back" href={withBase('/games/')}>← All games</a>
-    <header class="section__head">
-      <h1>{game.title}</h1>
-      <p class="section__lead">{game.description}</p>
-    </header>
-
-    {/* The game mounts itself into this element. */}
-    <div id="game-root" data-game-id={game.id} class="game-page__root">
-      <p class="game-page__loading">Loading game…</p>
+<BaseLayout title={game.title} activeNav="games" description={game.description}>
+  <section class="play" style={`--map: url("${withBase('/contours/games.svg')}")`}>
+    <div class="wrap play__in">
+      <div class="post">
+        <div class="plate"><h1 class="plate__name">{game.title}</h1></div>
+        <p class="play__text">{game.description}</p>
+        <div class="signs">
+          {others.map((g) => <Sign href={withBase(`/games/${g.id}/`)}>{g.title}</Sign>)}
+          <Sign href={withBase('/games/')} back>All games</Sign>
+        </div>
+      </div>
+      <div class="play__board">
+        {/* The game mounts itself into this element. */}
+        <div id="game-root" data-game-id={game.id}><p>Loading the game…</p></div>
+        <noscript><p>This game needs JavaScript.</p></noscript>
+      </div>
     </div>
-    <noscript>
-      <p class="placeholder-note">This game needs JavaScript enabled.</p>
-    </noscript>
   </section>
 </BaseLayout>
 
 <style>
-  .game-page { max-width: 720px; }
-  .game-page__back { display: inline-block; margin-bottom: var(--space-4); font-weight: 600; }
-  .game-page__root { margin-top: var(--space-4); }
-  .game-page__loading { color: var(--color-text-muted); }
+  .play { position: relative; background: var(--meadow); }
+  .play::before { content: ''; position: absolute; inset: 0; background: var(--contour); -webkit-mask: var(--map) center / cover; mask: var(--map) center / cover; }
+  .play__in { position: relative; display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 32px clamp(32px, 5vw, 80px); align-items: start; padding-block: clamp(32px, 5vw, 72px); }
+  .post { --pole-below: 60vh; }
+  .plate__name { font-size: var(--step-3); }
+  .play__text { margin-bottom: 8px; padding: 16px 18px 12px; background: var(--paper); }
+  .play__board { position: relative; justify-self: start; max-width: 100%; padding: clamp(16px, 2.6vw, 36px); background: var(--paper); }
+  @media (max-width: 860px) {
+    .play__in { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .post { width: 100%; --pole-below: 30px; }
+    .play__board { width: 100%; }
+    .post .signs { display: none; }
+  }
 </style>
 
 <script>
@@ -64,8 +74,7 @@ const { game } = Astro.props;
       })
       .catch((err) => {
         console.error(err);
-        root.innerHTML =
-          '<p class="placeholder-note">Could not load this game. See console for details.</p>';
+        root.textContent = 'The game did not load. Reload the page to try again.';
       });
   }
 </script>

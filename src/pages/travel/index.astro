@@ -1,22 +1,128 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import WorldMap from '../../components/charts/WorldMap.astro';
-import { withBase } from '../../lib/paths.js';
+import PageHead from '../../components/PageHead.astro';
+import Sign from '../../components/Sign.astro';
+import { countries, describe, home, spaced, trips, unknownCodes } from '../../lib/countries.js';
+
+const sorted = [...countries].sort((a, b) => b.km - a.km);
+// Bigger countries need less zoom.
+const zoomFor = (area) => Math.max(1, Math.min(5, 5.4 - Math.log10(area) * 0.68));
+const payload = {
+  home,
+  countries: countries.map((c) => ({ code: c.code, num: c.num, name: c.name, href: c.href, km: c.km, centre: c.centre, places: c.places, isHome: c.isHome, text: describe(c), lastYear: c.visits.at(-1)?.year ?? null, zoom: zoomFor(c.area) })),
+  trips: trips.map((t) => ({ code: t.country.code, year: t.year, what: t.what ?? '', at: { lat: t.at.lat, lng: t.at.lng } })),
+};
 ---
-<BaseLayout title="Travel" activeNav="travel" description="A map of the places Klatsch187 has visited, with notes from each country.">
-  <section class="section container page-index chapter-page">
-    <a class="text-link chapter-page__back" href={withBase('/')}>← All field notes</a>
-    <header class="section__head">
-      <p class="section__eyebrow">01 / Out there</p>
-      <h1>A world of<br /><em>little stories.</em></h1>
-      <p class="section__lead">A few stamps, a lot of memories. The places I've been, one country at a time.</p>
-    </header>
-    <div id="map" class="chapter-page__content">
-      <WorldMap />
+<BaseLayout title="Trips" activeNav="travel" description={`${countries.length} countries on a globe you can turn, with the distance from Zurich and a page for each.`}>
+  <PageHead name="Trips" figure={`${countries.length} countries`} map="travel">
+    <p>From where I was born in Argentina to Kyrgyzstan in 2026. Turn the globe, or play every dated trip in order.</p>
+    <Sign slot="signs" href="#globe" figure={`${spaced(sorted[0].km)} km`}>Farthest: {sorted[0].name}</Sign>
+  </PageHead>
+
+  <section class="wrap trips" id="globe" aria-label="Globe and list of countries">
+    <div class="trips__stage">
+      <canvas id="globe-canvas" role="img" aria-label="Globe with visited countries in yellow. The same countries are listed next to it."></canvas>
+      <div class="trips__card">
+        <div class="board"><div data-row1></div><div data-row2></div></div>
+        <p class="trips__text" aria-live="polite"><strong data-name>Pick a country.</strong> <span data-text>Yellow means I have been there.</span></p>
+        <div class="trips__row">
+          <button class="btn btn--go" type="button" data-play>Play from {trips[0].year} to {trips.at(-1).year}</button>
+          <a class="btn" data-open hidden href="#globe">Open the page</a>
+        </div>
+      </div>
     </div>
-    <div class="chapter-page__foot">
-      <span>Explore a highlighted country, or open the list below the map.</span>
-      <a class="text-link" href={withBase('/training/')}>Next: On the move <span aria-hidden="true">→</span></a>
+
+    <div class="trips__list">
+      <h2>By distance from {home.name}</h2>
+      <p class="note">Straight line to the first place I name there, or to the middle of the country.</p>
+      <ul class="signs">
+        {sorted.map((c) => <li><Sign href={c.href} data-code={c.code} figure={c.isHome ? 'Home' : `${spaced(c.km)} km`}>{c.name}</Sign></li>)}
+      </ul>
+      {unknownCodes.length > 0 && <p class="dev-note">Unknown country code in countries-visited.json: {unknownCodes.join(', ')}</p>}
     </div>
   </section>
+  <noscript><style>.trips__stage { display: none !important; }</style></noscript>
+  <script type="application/json" id="trips-data" set:html={JSON.stringify(payload).replace(/</g, '\\u003c')} />
 </BaseLayout>
+
+<style>
+  .trips { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); gap: clamp(32px, 5vw, 80px); padding-block: clamp(40px, 5vw, 72px) clamp(64px, 8vw, 112px); scroll-margin-top: 60px; }
+  .trips__stage { position: sticky; top: 84px; align-self: start; display: grid; gap: 20px; justify-items: center; }
+  canvas { width: min(100%, calc(100svh - 410px)); min-width: min(100%, 340px); aspect-ratio: 1; cursor: grab; touch-action: pan-y; }
+  canvas:active { cursor: grabbing; }
+  .trips__card { width: min(100%, 560px); }
+  .board { display: grid; gap: 6px; min-height: 60px; padding: 10px; background: #000; }
+  :global(:root[data-theme='dark']) .board { outline: 2px solid var(--line); }
+  .trips__text { min-height: 3.2em; padding: 6px 2px 12px; }
+  .trips__row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .trips__list { display: grid; gap: 14px; align-content: start; }
+  .trips__list h2 { font-size: var(--step-2); }
+  @media (max-width: 860px) {
+    .trips { grid-template-columns: minmax(0, 1fr); }
+    .trips__stage { position: static; }
+    canvas { width: min(100%, 460px); }
+  }
+</style>
+
+<script>
+  import { createGlobe } from '../../scripts/globe.js';
+  import { splitFlap } from '../../scripts/split-flap.js';
+
+  const { home, countries, trips } = JSON.parse(document.getElementById('trips-data').textContent);
+  const canvas = document.getElementById('globe-canvas');
+  const card = document.querySelector('.trips__card');
+  const [name, text, play, open, row1, row2] = ['name', 'text', 'play', 'open', 'row1', 'row2'].map((k) => card.querySelector(`[data-${k}]`));
+  const signs = new Map([...document.querySelectorAll('.trips__list [data-code]')].map((el) => [el.dataset.code, el]));
+  const byCode = new Map(countries.map((c) => [c.code, c]));
+  const spaced = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '\u202f');
+
+  // The departure board: destination on top, year and distance below.
+  const TILES = 13;
+  const destination = splitFlap(row1, { length: TILES, text: 'Destination' });
+  const details = splitFlap(row2, { length: TILES, text: `${countries.length} countries` });
+  const line = (year, c) => String(year ?? '').padEnd(5) + (c.isHome ? 'Home' : `${Math.round(c.km)} km`).padStart(TILES - 5);
+
+  const globe = createGlobe(canvas, { home, countries, onPick: (c) => { stop(); show(c); } });
+
+  function show(c, trip, ms) {
+    destination(c.name);
+    details(line(trip ? trip.year : c.lastYear, c));
+    name.textContent = trip ? `${c.name}, ${trip.year}.` : c.isHome ? `${c.name}.` : `${c.name}, ${spaced(c.km)} km.`;
+    text.textContent = trip ? trip.what : c.text;
+    open.href = c.href;
+    open.textContent = `Open ${c.name}`;
+    open.hidden = false;
+    for (const [code, el] of signs) code === c.code ? el.setAttribute('aria-current', 'true') : el.removeAttribute('aria-current');
+    return globe.flyTo(c, { ms, at: trip?.at });
+  }
+
+  // ---- fly through all trips, oldest first ----
+  let tour = 0;
+  const label = play.textContent;
+  function stop() { tour++; play.textContent = label; }
+  play.addEventListener('click', async () => {
+    if (play.textContent !== label) return stop();
+    const mine = ++tour;
+    play.textContent = 'Stop';
+    for (const trip of trips) {
+      const c = byCode.get(trip.code);
+      const again = globe.selected === c;
+      await show(c, trip, again ? 500 : 1500);
+      await new Promise((r) => setTimeout(r, 1150));
+      if (mine !== tour) return;
+    }
+    stop();
+  });
+  canvas.addEventListener('grab', stop);
+
+  // Pointing at a sign turns the globe; clicking it opens the country's page.
+  if (matchMedia('(hover: hover)').matches) {
+    let wait;
+    for (const [code, el] of signs) {
+      const go = (delay) => { clearTimeout(wait); wait = setTimeout(() => { stop(); if (globe.selected?.code !== code) show(byCode.get(code), null, 1000); }, delay); };
+      el.addEventListener('pointerenter', () => go(140));
+      el.addEventListener('pointerleave', () => clearTimeout(wait));
+      el.addEventListener('focus', () => go(0));
+    }
+  }
+</script>

@@ -1,85 +1,22 @@
-/* Styles scoped to the Memory Match game. Imported by game.js so Vite bundles
-   it only when this game loads. Class names are namespaced with `mm-`. */
-
-.mm {
-  display: grid;
-  gap: var(--space-4);
-  max-width: 560px;
-  margin-inline: auto;
-}
-
-.mm__hud {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-.mm__status { margin: 0; font-weight: 600; }
-.mm__restart {
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background var(--transition);
-}
-.mm__restart:hover { background: var(--color-surface-2); }
-
-.mm__board {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-2);
-}
-
-.mm__tile {
-  position: relative;
-  aspect-ratio: 1;
-  padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface-2);
-  cursor: pointer;
-  font-size: clamp(1.5rem, 6vw, 2.2rem);
-  transition: background var(--transition), border-color var(--transition),
-    transform var(--transition);
-}
-.mm__tile:hover:not(:disabled) { transform: translateY(-2px); }
-.mm__tile:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
-
-.mm__face {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  transition: opacity var(--transition);
-}
-.mm__face--back { color: var(--color-text-muted); }
-.mm__face--front { opacity: 0; }
-.mm__tile.is-up { background: var(--color-surface); }
+/* Memory Match. Bundled only when this game loads; names start with `mm-`. */
+.mm { display: grid; gap: 18px; width: clamp(280px, calc(100svh - 400px), 620px); max-width: 100%; }
+@media (max-width: 860px) { .mm { width: 100%; } }
+.mm__hud { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.mm__status { font-size: var(--step-1); font-weight: 600; line-height: 1.35; }
+.mm__restart { min-height: 46px; padding: 8px 20px 5px; border: 2px solid var(--ink); background: transparent; color: var(--ink); font-weight: 700; cursor: pointer; }
+.mm__restart:hover { background: var(--ink); color: var(--paper); }
+.mm__board { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(6px, 1.2vw, 10px); }
+.mm__tile { position: relative; aspect-ratio: 1; padding: 0; border: 2px solid var(--ink); background: var(--meadow); cursor: pointer; container-type: inline-size; transition: background-color 160ms; }
+.mm__tile:hover:not(:disabled):not(.is-up) { background: var(--sign); }
+.mm__face { position: absolute; inset: 0; font-size: 46cqw; line-height: 1; display: grid; place-items: center; transition: opacity 160ms, scale 260ms var(--ease); }
+.mm__face--back::before { content: ''; width: 46%; aspect-ratio: 1.5; background: #000; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.mm__face--back::after { content: ''; position: absolute; width: 39%; aspect-ratio: 1.5; background: #ffc800; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.mm__face--front { opacity: 0; scale: 0.6; }
+.mm__tile.is-up { background: var(--paper); cursor: default; }
 .mm__tile.is-up .mm__face--back { opacity: 0; }
-.mm__tile.is-up .mm__face--front { opacity: 1; }
-
-.mm__tile.is-matched {
-  border-color: var(--color-success);
-  background: color-mix(in srgb, var(--color-success) 12%, var(--color-surface));
-  cursor: default;
-}
-
-.mm__stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-3);
-  text-align: center;
-  margin: 0;
-}
-.mm__stat {
-  padding: var(--space-3);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-}
-.mm__stat dt { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-text-muted); }
-.mm__stat dd { margin: var(--space-1) 0 0; font-size: var(--text-xl); font-weight: 800; }
+.mm__tile.is-up .mm__face--front { opacity: 1; scale: 1; }
+.mm__tile.is-matched { background: var(--sign); }
+.mm__stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; font-variant-numeric: tabular-nums; }
+.mm__stat { padding-top: 10px; border-top: 2px solid var(--ink); }
+.mm__stat dt { color: var(--ink-2); }
+.mm__stat dd { font-size: var(--step-2); font-weight: 700; line-height: 1.15; }

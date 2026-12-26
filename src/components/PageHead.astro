@@ -1,0 +1,33 @@
+---
+/** Page masthead: a signpost standing on a contour map. Signs go in the slot "signs". */
+import { withBase } from '../lib/paths.js';
+import Sign from './Sign.astro';
+const { name, figure, map = 'about' } = Astro.props;
+---
+<header class="head" style={`--map: url("${withBase(`/contours/${map}.svg`)}")`}>
+  <div class="wrap head__in">
+    <div class="post">
+      <div class="plate"><h1 class="plate__name">{name}</h1>{figure && <span class="plate__fig" set:html={figure} />}</div>
+      <div class="signs">
+        <slot name="signs" />
+        <Sign href={withBase('/')} back>Back to the trail</Sign>
+      </div>
+    </div>
+    <div class="head__text"><slot /></div>
+  </div>
+</header>
+<style>
+  .head { position: relative; overflow: hidden; background: var(--meadow); }
+  .head::before { content: ''; position: absolute; inset: 0; background: var(--contour); -webkit-mask: var(--map) center / cover; mask: var(--map) center / cover; }
+  .head__in { position: relative; display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 32px clamp(32px, 6vw, 96px); align-items: end; padding-block: clamp(48px, 7vw, 96px) 44px; }
+  .post { width: 100%; --pole-below: 60px; }
+  .post::before { background: var(--pole); }
+  .plate__name { font-size: clamp(2.3rem, 1.7rem + 2.6vw, 3.9rem); }
+  .plate__fig { font-size: var(--step-1); }
+  .head__text { position: relative; display: grid; gap: 12px; justify-self: start; padding: 20px 24px 16px; background: var(--paper); font-size: var(--step-1); line-height: 1.5; max-width: 34rem; }
+  .head__text:empty { display: none; }
+  @media (max-width: 860px) {
+    .head__in { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+    .head__text { padding: 16px 18px 12px; }
+  }
+</style>

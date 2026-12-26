@@ -1,0 +1,44 @@
+---
+/**
+ * The timeline: dated trips from countries-visited.json plus the moments in
+ * timeline.json. The distance between two markers matches the years between.
+ */
+import extra from '../data/timeline.json';
+import { trips } from '../lib/countries.js';
+
+const items = [
+  ...trips.map((t) => ({ year: t.year, title: t.country.name, href: t.country.href, text: t.what ?? '' })),
+  ...extra.events.map((e) => ({ year: e.year, title: e.title, text: e.description ?? '', planned: e.planned })),
+];
+const years = [...new Set(items.map((i) => i.year))].sort((a, b) => a - b)
+  .map((year, i, all) => ({ year, gap: i ? year - all[i - 1] : 0, items: items.filter((x) => x.year === year) }));
+---
+<ol class="years">
+  {years.map((y) => (
+    <li class:list={['year', y.items.every((i) => i.planned) && 'year--planned']} style={`--gap-years:${y.items.every((i) => i.planned) ? 3 : y.gap}`}>
+      <h3 class="num">{y.year}</h3>
+      <ul>
+        {y.items.map((i) => (
+          <li><strong>{i.href ? <a href={i.href}>{i.title}</a> : i.title}</strong>{i.text && <span>{i.text}</span>}</li>
+        ))}
+      </ul>
+    </li>
+  ))}
+</ol>
+<style>
+  .years { --x: 9px; }
+  .year { position: relative; display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); gap: 4px 20px; padding: calc((var(--gap-years) - 1) * 13px + 22px) 0 0 52px; }
+  .year:first-child { padding-top: 0; }
+  /* the trail, and a yellow marker for every year */
+  .year::before { content: ''; position: absolute; left: var(--x); top: 0; bottom: 0; width: 6px; background: var(--red); }
+  .year:first-child::before { top: 14px; }
+  .year:last-child::before { bottom: auto; height: calc((var(--gap-years) - 1) * 13px + 36px); }
+  .year--planned::before { background: repeating-linear-gradient(var(--red) 0 8px, transparent 8px 15px); }
+  h3::before { content: ''; position: absolute; left: calc(var(--x) - 8px); margin-top: 0.12em; width: 22px; height: 22px; background: var(--sign); border: 2px solid #000; rotate: 45deg; }
+  .year--planned h3::before { background: var(--paper); border-color: var(--ink); }
+  h3 { font-size: var(--step-2); line-height: 1.2; }
+  .year ul { display: grid; gap: 3px; padding-top: 5px; }
+  .year ul li { display: flex; flex-wrap: wrap; gap: 0 14px; }
+  .year ul span { color: var(--ink-2); }
+  @media (max-width: 560px) { .year { grid-template-columns: 1fr; padding-left: 46px; } .year ul { padding-top: 0; } }
+</style>

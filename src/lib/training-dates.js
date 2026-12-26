@@ -9,11 +9,16 @@ export function mondayOf(date) {
   return monday;
 }
 
+/** Whole calendar days from today to a race date; negative once it has passed. */
+export function daysUntil(date, now = new Date()) {
+  const race = Date.parse(`${date}T00:00:00Z`);
+  return Math.round((race - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+}
+
 export function raceCountdown(date, now = new Date()) {
   const race = Date.parse(`${date}T00:00:00Z`);
   if (!Number.isFinite(race)) return 'Race date to be confirmed:';
-  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  const days = Math.round((race - today) / 86400000);
+  const days = daysUntil(date, now);
   if (days < 0) return 'Scheduled race date has passed:';
   if (days === 0) return 'Today is the scheduled race day:';
   return `${days} day${days === 1 ? '' : 's'} to`;

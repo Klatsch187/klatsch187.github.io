@@ -12,6 +12,7 @@
  */
 import './game.css';
 import { createBestScore } from '../best-score.js';
+import { confetti } from '../../scripts/confetti.js';
 
 const BEST_KEY = 'rt-best-ms';
 let activeTimeout = null; // module-scoped so unmount() can clear it
@@ -20,23 +21,22 @@ export function mount(root) {
   unmount();
   const score = createBestScore(BEST_KEY);
   let state = 'idle';
-  let greenAt = 0; // timestamp when stage turned green
+  let openAt = 0; // timestamp when the trail opened
   const attempts = [];
 
   root.innerHTML = `
     <div class="rt">
       <div class="rt__stage" data-state="idle" role="button" tabindex="0"
-           aria-label="Reaction test area. Activate to start, then activate again when it turns green.">
+           aria-label="Reaction test. Activate to start, then activate again as soon as the trail opens.">
         <div>
-          <p class="rt__big" data-big>Reaction Time</p>
-          <p class="rt__sub" data-sub>Click / tap or press Space to start</p>
-          <p class="rt__hint">When the box turns <strong>green</strong>, react as fast as you can.</p>
+          <p class="rt__big" data-big>Ready?</p>
+          <p class="rt__sub" data-sub>Click, tap or press Space to start</p>
         </div>
       </div>
       <dl class="rt__stats" aria-live="polite">
-        <div class="rt__stat"><dt>Last</dt><dd data-last>—</dd></div>
-        <div class="rt__stat"><dt>Average</dt><dd data-avg>—</dd></div>
-        <div class="rt__stat"><dt>Best</dt><dd data-best>—</dd></div>
+        <div class="rt__stat"><dt>Last</dt><dd data-last>–</dd></div>
+        <div class="rt__stat"><dt>Average</dt><dd data-avg>–</dd></div>
+        <div class="rt__stat"><dt>Best</dt><dd data-best>–</dd></div>
       </dl>
     </div>
   `;
@@ -50,7 +50,7 @@ export function mount(root) {
 
   const renderBest = () => {
     const b = score.get();
-    bestEl.textContent = b ? `${b} ms` : '—';
+    bestEl.textContent = b ? `${b} ms` : '–';
   };
   renderBest();
 
@@ -61,15 +61,15 @@ export function mount(root) {
 
   function startWaiting() {
     setState('waiting');
-    big.textContent = 'Wait for green…';
-    sub.textContent = 'Don’t click yet!';
+    big.textContent = 'Trail closed';
+    sub.textContent = 'Wait for the yellow sign';
     const delay = 1200 + Math.random() * 2600; // 1.2s–3.8s
     activeTimeout = window.setTimeout(() => {
       activeTimeout = null;
       setState('ready');
-      big.textContent = 'CLICK!';
-      sub.textContent = 'Now!';
-      greenAt = performance.now();
+      big.textContent = 'Go!';
+      sub.textContent = 'Now';
+      openAt = performance.now();
     }, delay);
   }
 
@@ -79,7 +79,11 @@ export function mount(root) {
     const avg = Math.round(attempts.reduce((a, b) => a + b, 0) / attempts.length);
     avgEl.textContent = `${avg} ms`;
 
-    score.record(ms);
+    const before = score.get();
+    if (score.record(ms) && before) {
+      sub.textContent = 'Your new best. Press to go again';
+      confetti(stage);
+    }
     renderBest();
   }
 
@@ -91,17 +95,17 @@ export function mount(root) {
         startWaiting();
         break;
       case 'waiting':
-        // Clicked before green.
+        // Reacted before the trail opened.
         if (activeTimeout) clearTimeout(activeTimeout);
         setState('tooSoon');
-        big.textContent = 'Too soon! 😅';
-        sub.textContent = 'Click to try again';
+        big.textContent = 'Too early';
+        sub.textContent = 'Press to try again';
         break;
       case 'ready': {
-        const ms = Math.round(performance.now() - greenAt);
+        const ms = Math.round(performance.now() - openAt);
         setState('result');
         big.textContent = `${ms} ms`;
-        sub.textContent = 'Click to go again';
+        sub.textContent = 'Press to go again';
         recordResult(ms);
         break;
       }

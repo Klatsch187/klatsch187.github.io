@@ -10,6 +10,7 @@
  */
 import './game.css';
 import { createBestScore } from '../best-score.js';
+import { confetti } from '../../scripts/confetti.js';
 
 const BEST_KEY = 'mm-best-moves';
 const EMOJI = ['🐙', '🦊', '🌵', '🎲', '🚲', '🍜', '⛰️', '🛰️'];
@@ -44,7 +45,7 @@ export function mount(root) {
       <dl class="mm__stats">
         <div class="mm__stat"><dt>Moves</dt><dd data-moves>0</dd></div>
         <div class="mm__stat"><dt>Pairs</dt><dd data-pairs>0 / ${EMOJI.length}</dd></div>
-        <div class="mm__stat"><dt>Best</dt><dd data-best>—</dd></div>
+        <div class="mm__stat"><dt>Best</dt><dd data-best>–</dd></div>
       </dl>
     </div>
   `;
@@ -57,7 +58,7 @@ export function mount(root) {
 
   const renderBest = () => {
     const b = score.get();
-    bestEl.textContent = b ? `${b} moves` : '—';
+    bestEl.textContent = b ? `${b} moves` : '–';
   };
 
   function deal() {
@@ -78,7 +79,7 @@ export function mount(root) {
       tile.dataset.emoji = emoji;
       tile.setAttribute('aria-label', 'Face-down tile');
       tile.innerHTML = `
-        <span class="mm__face mm__face--back" aria-hidden="true">✦</span>
+        <span class="mm__face mm__face--back" aria-hidden="true"></span>
         <span class="mm__face mm__face--front" aria-hidden="true">${emoji}</span>
       `;
       board.appendChild(tile);
@@ -135,9 +136,10 @@ export function mount(root) {
     const isRecord = score.record(moves);
     const best = score.get();
     renderBest();
+    confetti(board);
     statusEl.textContent = isRecord
-      ? `🎉 All pairs in ${moves} moves — new best!`
-      : `✅ All pairs in ${moves} moves. Best is ${best}.`;
+      ? `All pairs in ${moves} moves. That is your new best.`
+      : `All pairs in ${moves} moves. Your best is ${best}.`;
   }
 
   const onRestart = () => {

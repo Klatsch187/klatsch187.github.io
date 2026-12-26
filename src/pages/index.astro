@@ -1,9 +1,98 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Hero from '../components/Hero.astro';
-import InterestIndex from '../components/InterestIndex.astro';
+import Landscape from '../components/Landscape.astro';
+import Stop from '../components/Stop.astro';
+import Sign from '../components/Sign.astro';
+import profile from '../data/profile.json';
+import config from '../data/ironman-config.json';
+import { countries, spaced } from '../lib/countries.js';
+import { inWords, published, sections } from '../lib/site.js';
+import { heroRun, longDate, clock } from '../lib/workouts.js';
+import { games } from '../games/manifest.js';
+import { daysUntil } from '../lib/training-dates.js';
+import { withBase } from '../lib/paths.js';
+
+const projects = (await published('projects')).sort((a, b) => a.data.order - b.data.order);
+const days = daysUntil(config.race.date);
+const hours = Number(config.goalFinish.split(':')[0]);
+const far = [...countries].filter((c) => !c.isHome).sort((a, b) => b.km - a.km);
+const farSigns = ['AUS', 'ARG', 'KOR', 'KGZ'].map((code) => far.find((c) => c.code === code)).filter(Boolean);
+const figures = {
+  training: days >= 0 ? `<span data-days="${config.race.date}">${days}</span> days` : null,
+  travel: `${countries.length} countries`,
+  projects: projects.length,
+  games: games.length,
+};
+const links = await sections();
 ---
-<BaseLayout title="Field notes" activeNav="home" description="Sports, side quests, and places worth remembering. Personal field notes by Klatsch187.">
-  <Hero />
-  <InterestIndex />
+<BaseLayout activeNav="home" overlayNav>
+  <Landscape>
+    <Stop at={0} side="left" name={profile.name} level={1} figure={`${profile.home.name} ${profile.home.altitude} m`} first>
+      <p class="lead">{profile.intro}</p>
+      <p>The trail behind this sign is my run from {longDate(heroRun.date, { day: 'numeric', month: 'long' })}. Scroll to follow it for {Math.round(heroRun.km)} km.</p>
+      <Fragment slot="signs">
+        {links.map((l) => <Sign href={l.href} figure={figures[l.id]} mountain={l.id === 'training'}>{l.label}</Sign>)}
+      </Fragment>
+    </Stop>
+
+    <Stop at={0.165} side="right" name="Road to Thun" label="Thun" href={withBase('/training/')}>
+      <p class="lead">3.86 km of swimming, 180 km of cycling, then a marathon. On {longDate(config.race.date)}, in under {hours} hours if it goes to plan.</p>
+      <Fragment slot="signs">
+        <Sign href={withBase('/training/#calculator')} mountain>What {hours} hours would take</Sign>
+        <Sign href={withBase('/training/#replay')}>Replay my workouts</Sign>
+      </Fragment>
+    </Stop>
+
+    <Stop at={0.36} side="left" name="Trips" label="Trips" href={withBase('/travel/')}>
+      <p class="lead">{countries.length} countries so far, measured in a straight line from {profile.home.name}.</p>
+      <Fragment slot="signs">
+        {farSigns.map((c) => <Sign href={c.href} figure={`${spaced(c.km)} km`}>{c.name}</Sign>)}
+        <Sign href={withBase('/travel/')}>All {countries.length} on the globe</Sign>
+      </Fragment>
+    </Stop>
+
+    <Stop at={0.6} side="right" name="Projects" label="Projects" href={withBase('/projects/')}>
+      <p class="lead">{inWords(projects.length)} so far, from 70 games that need no signal to a training app for the bike.</p>
+      <Fragment slot="signs">
+        {projects.slice(0, 3).map((p) => <Sign href={withBase(`/projects/#${p.id}`)}>{p.data.title}</Sign>)}
+        <Sign href={withBase('/projects/')}>All {projects.length} projects</Sign>
+      </Fragment>
+    </Stop>
+
+    <Stop at={0.83} side="left" name="Games" label="Games" href={withBase('/games/')}>
+      <p class="lead">A bench with a view. Sit down, test your reflexes or your memory, then go on.</p>
+      <Fragment slot="signs">
+        {games.map((g) => <Sign href={withBase(`/games/${g.id}/`)}>{g.title}</Sign>)}
+      </Fragment>
+    </Stop>
+
+    <Stop at={1} side="right" name="Finish" label="Finish">
+      <dl class="result">
+        <div><dt>Distance</dt><dd>{heroRun.km.toFixed(1)} km</dd></div>
+        <div><dt>Moving time</dt><dd>{clock(heroRun.seconds)}</dd></div>
+        <div><dt>Climbed</dt><dd>{heroRun.ascent} m</dd></div>
+        <div><dt>Average heart rate</dt><dd>{heroRun.avgHr} bpm</dd></div>
+      </dl>
+      <p class="note">The ups and downs are real. The bends and the mountains are invented, so nobody learns where I run.</p>
+      <Fragment slot="signs">
+        <Sign href={withBase('/about/')}>Who ran this?</Sign>
+        <Sign href="#main" back>Back to the start</Sign>
+      </Fragment>
+    </Stop>
+  </Landscape>
 </BaseLayout>
+
+<style>
+  .result { display: grid; }
+  .result div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 7px 0 3px; border-bottom: 1px solid var(--line); }
+  .result dt { color: var(--ink-2); }
+  .result dd { font-size: var(--step-1); font-weight: 700; font-variant-numeric: tabular-nums; }
+</style>
+<script>
+  import { daysUntil } from '../lib/training-dates.js';
+  // The page is built once; the countdown must be right on the day you visit.
+  for (const el of document.querySelectorAll('[data-days]')) {
+    const days = daysUntil(el.dataset.days);
+    if (days >= 0) el.textContent = String(days);
+  }
+</script>

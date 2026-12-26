@@ -1,0 +1,104 @@
+---
+/**
+ * Only exists under `npm run dev`: http://localhost:4321/dev/stills/
+ * Renders the still pictures of the homepage landscape. Use it after the
+ * homepage run has changed, then put the downloads into public/images/.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+export function getStaticPaths() {
+  return import.meta.env.DEV ? [{ params: { tool: 'stills' } }] : [];
+}
+---
+<BaseLayout title="Stills" noindex>
+  <section class="wrap block" style="display:grid;gap:24px">
+    <h1>Still pictures</h1>
+    <p class="note">Save these three into <code>public/images/</code>. They show while the 3D landscape loads, where WebGL is missing, and in link previews.</p>
+    <div id="stills" style="display:grid;gap:24px">Rendering…</div>
+  </section>
+</BaseLayout>
+<script>
+  import { createLandscape } from '../../scripts/landscape.js';
+  import { heroRun, longDate } from '../../lib/workouts.js';
+  import config from '../../data/ironman-config.json';
+  import visited from '../../data/countries-visited.json';
+
+  const stops = [
+    { at: 0.165, side: 'right', label: 'Thun' }, { at: 0.36, side: 'left', label: 'Trips' },
+    { at: 0.6, side: 'right', label: 'Projects' }, { at: 0.83, side: 'left', label: 'Games' }, { at: 1, side: 'right', label: 'Finish' },
+  ];
+  const SKY = { light: ['#a9cbdd', '#dfe9ee'], dark: ['#0b1a26', '#16303f'] };
+
+  async function picture(theme, w, h, paint) {
+    const gl = document.createElement('canvas');
+    Object.assign(gl.style, { width: `${w}px`, height: `${h}px`, maxWidth: 'none', position: 'absolute', left: '-9999px' });
+    document.body.append(gl);
+    const land = createLandscape(gl, heroRun.trace, stops, { theme });
+    await document.fonts.load('700 74px Hind');
+    await new Promise((r) => setTimeout(r, 300));
+    const out = document.createElement('canvas');
+    out.width = w; out.height = h;
+    const g = out.getContext('2d');
+    const sky = g.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0.06, SKY[theme][0]);
+    sky.addColorStop(0.44, SKY[theme][1]);
+    g.fillStyle = sky;
+    g.fillRect(0, 0, w, h);
+    if (theme === 'light') {
+      const clouds = Object.assign(new Image(), { src: '/images/clouds.webp' });
+      await clouds.decode();
+      for (const [cw, x, y, alpha] of [[w * 1.04, -w * 0.3, h * 0.1, 0.6], [w * 1.8, -w * 0.72, -h * 0.05, 0.92]]) {
+        g.globalAlpha = alpha;
+        g.drawImage(clouds, x, y, cw, cw * 0.1917);
+        g.drawImage(clouds, x + cw, y, cw, cw * 0.1917);
+      }
+      g.globalAlpha = 1;
+    }
+    land.set(0, -1);
+    land.drawNow();
+    g.drawImage(gl, 0, 0, w, h);
+    paint?.(g, w, h);
+    land.destroy();
+    gl.remove();
+    return out;
+  }
+
+  /** The signpost for link previews. */
+  function signpost(g, w, h) {
+    const x = 64, width = 500;
+    g.fillStyle = '#7d878a'; g.fillRect(x + 36, 70, 14, h);
+    g.fillStyle = '#fff'; g.fillRect(x, 92, width, 104);
+    g.strokeStyle = '#000'; g.lineWidth = 3; g.strokeRect(x, 92, width, 104);
+    g.textBaseline = 'alphabetic';
+    const text = (value, tx, ty, font, align = 'left') => { g.font = font; g.textAlign = align; g.fillStyle = '#000'; g.fillText(value, tx, ty); };
+    text('Klatsch187', x + 22, 166, '700 64px Hind');
+    text('Zurich 408 m', x + width - 20, 166, '600 22px Hind', 'right');
+    const rows = [['Road to Thun', longDate(config.race.date)], ['Trips', `${visited.visited.length} countries`], ['Projects', ''], ['Games', '']];
+    rows.forEach(([name, figure], i) => {
+      const y = 208 + i * 82, tip = 34, hh = 74;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + width - tip, y); g.lineTo(x + width, y + hh / 2); g.lineTo(x + width - tip, y + hh); g.lineTo(x, y + hh); g.closePath();
+      g.fillStyle = '#ffc800'; g.fill();
+      text(name, x + 24, y + 49, '700 33px Hind');
+      text(figure, x + width - tip - 16, y + 49, '600 25px Hind', 'right');
+    });
+  }
+
+  const box = document.getElementById('stills');
+  box.textContent = '';
+  for (const [name, type, quality, ...args] of [
+    ['landscape-day.webp', 'image/webp', 0.82, 'light', 1920, 1080],
+    ['landscape-night.webp', 'image/webp', 0.82, 'dark', 1920, 1080],
+    ['share.jpg', 'image/jpeg', 0.88, 'light', 1200, 630, signpost],
+  ]) {
+    const canvas = await picture(...args);
+    const link = document.createElement('a');
+    link.href = canvas.toDataURL(type, quality);
+    link.download = name;
+    link.className = 'btn btn--go';
+    link.style.justifySelf = 'start';
+    link.textContent = `Download ${name}`;
+    link.dataset.still = name;
+    canvas.style.width = '100%';
+    box.append(canvas, link);
+  }
+  box.dataset.done = 'true';
+</script>

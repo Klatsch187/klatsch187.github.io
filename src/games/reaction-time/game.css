@@ -1,52 +1,18 @@
-/* Styles scoped to the Reaction Time game. Imported by game.js so Vite bundles
-   it only when this game loads. Class names are namespaced with `rt-`. */
-
-.rt {
-  display: grid;
-  gap: var(--space-4);
-  max-width: 560px;
-  margin-inline: auto;
-}
-
+/* Reaction Time. Bundled only when this game loads; names start with `rt-`. */
+.rt { display: grid; gap: 20px; width: 780px; max-width: 100%; }
 .rt__stage {
-  /* The big tap target. Color encodes game state. */
-  display: grid;
-  place-items: center;
-  text-align: center;
-  min-height: 320px;
-  padding: var(--space-6);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border);
-  cursor: pointer;
-  user-select: none;
-  color: #fff;
-  /* The green signal must appear immediately when timing starts. */
-  transition: none;
-  background: var(--color-surface-2);
+  display: grid; place-items: center; min-height: clamp(320px, 52vh, 520px); padding: 32px; text-align: center;
+  border: 2px solid var(--ink); background: var(--paper-2); cursor: pointer; user-select: none; touch-action: manipulation;
+  transition: none; /* the signal must appear at the moment the clock starts */
 }
-.rt__stage:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
-
-.rt__stage[data-state='idle']    { background: #334155; }
-.rt__stage[data-state='waiting'] { background: #b91c1c; cursor: progress; }
-.rt__stage[data-state='ready']   { background: #15803d; cursor: pointer; }
-.rt__stage[data-state='result']  { background: #4f46e5; }
-.rt__stage[data-state='tooSoon'] { background: #92400e; }
-
-.rt__big { font-size: var(--text-3xl); font-weight: 800; margin: 0 0 var(--space-2); }
-.rt__sub { font-size: var(--text-lg); margin: 0; opacity: 0.95; }
-.rt__hint { font-size: var(--text-sm); opacity: 0.85; margin-top: var(--space-3); }
-
-.rt__stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-3);
-  text-align: center;
-}
-.rt__stat {
-  padding: var(--space-3);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-}
-.rt__stat dt { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-text-muted); }
-.rt__stat dd { margin: var(--space-1) 0 0; font-size: var(--text-xl); font-weight: 800; }
+.rt__stage > div { padding: 22px 34px 16px; background: var(--paper); }
+/* Closed: the red and white barrier. Open: the yellow of a trail sign. */
+.rt__stage[data-state='waiting'] { background: repeating-linear-gradient(115deg, #d8232a 0 44px, #fff 44px 88px); }
+.rt__stage[data-state='waiting'] > div { background: #fff; color: #000; }
+.rt__stage[data-state='ready'], .rt__stage[data-state='ready'] > div { background: #ffc800; color: #000; }
+.rt__big { font-size: clamp(2.6rem, 1.6rem + 4vw, 5rem); font-weight: 700; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.rt__sub { margin-top: 10px; font-size: var(--step-1); }
+.rt__stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; font-variant-numeric: tabular-nums; }
+.rt__stat { padding-top: 10px; border-top: 2px solid var(--ink); }
+.rt__stat dt { color: var(--ink-2); }
+.rt__stat dd { font-size: var(--step-2); font-weight: 700; line-height: 1.15; }

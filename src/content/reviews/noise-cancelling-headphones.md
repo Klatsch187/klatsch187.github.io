@@ -6,6 +6,7 @@ date: 2026-01-14
 tags: [audio, travel, work]
 image: /images/reviews/headphones.svg
 summary: The first purchase that genuinely changed my day-to-day.
+draft: true
 ---
 
 PLACEHOLDER review — replace with your own words.

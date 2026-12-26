@@ -1,8 +1,8 @@
 {
   "name": "klatsch187-github-io",
   "type": "module",
-  "version": "0.1.0",
-  "description": "Personal website: about/data-viz, mini-games hub, and reviews. Static, deployed to GitHub Pages.",
+  "version": "1.0.0",
+  "description": "Personal website around Swiss trail signs: a 3D landscape from a real run, training, trips, projects and games.",
   "engines": {
     "node": ">=22.12.0"
   },
@@ -14,23 +14,19 @@
     "preview": "astro preview",
     "astro": "astro",
     "gen:ironman": "node scripts/generate-ironman.mjs",
-    "import:coros": "node scripts/import-coros.mjs"
+    "import:coros": "node scripts/import-coros.mjs",
+    "make:clouds": "node scripts/make-clouds.mjs"
   },
   "devDependencies": {
     "fit-file-parser": "^1.21.0"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.4",
-    "@fontsource-variable/inter": "^5.2.8",
-    "@fontsource-variable/newsreader": "^5.3.0",
+    "@fontsource/hind": "^6.0.0",
     "astro": "^7.3.3",
-    "chart.js": "^4.4.7",
-    "d3-array": "^3.2.4",
+    "d3-contour": "^4.0.3",
     "d3-geo": "^3.1.1",
-    "d3-scale": "^4.0.2",
-    "d3-selection": "^3.0.0",
-    "d3-time": "^3.1.0",
-    "d3-time-format": "^4.1.0",
+    "three": "^0.188.0",
     "topojson-client": "^3.1.0",
     "world-atlas": "^2.0.2",
     "world-countries": "^5.1.0"

@@ -1,0 +1,136 @@
+---
+/** Replays real workouts second by second. Drawing lives in src/scripts/replay.js. */
+import { workouts, SPORTS, clock, distance, longDate, splits, tempo } from '../lib/workouts.js';
+const list = [...workouts].reverse(); // newest first
+const names = (w) => `${SPORTS[w.sport]}, ${longDate(w.date, { day: 'numeric', month: 'long' })}`;
+---
+<section class="replay" id="replay">
+  <div class="wrap block">
+    <div class="block__head">
+      <h2>Replay a workout</h2>
+      <p class="lead">Recorded by my watch, played back at 120 times the speed. The stronger the red, the harder my heart was working.</p>
+    </div>
+
+    <div class="tabs" role="group" aria-label="Choose a workout">
+      {list.map((w, i) => <button class="tab" type="button" data-workout={w.id} aria-pressed={i === 0 ? 'true' : 'false'}>{names(w)}</button>)}
+    </div>
+
+    <div class="replay__board" data-replay={list[0].id}>
+      <dl class="replay__now">
+        <div><dt data-k="place">Distance</dt><dd data-v="place">–</dd></div>
+        <div data-only="alt"><dt>Elevation</dt><dd data-v="alt">–</dd></div>
+        <div><dt data-k="tempo">Pace</dt><dd data-v="tempo">–</dd></div>
+        <div class="beat"><dt>Heart rate</dt><dd data-v="hr">–</dd></div>
+        <div data-only="watt"><dt>Power</dt><dd data-v="watt">–</dd></div>
+        <div><dt>Clock</dt><dd data-v="clock">–</dd></div>
+      </dl>
+      <div class="pool" data-pool hidden></div>
+      <div class="chart" data-chart>
+        <div class="chart__y" data-y aria-hidden="true"></div>
+        <div class="chart__plot" data-plot></div>
+        <div class="chart__head" data-head aria-hidden="true"></div>
+        <div class="chart__x" data-x aria-hidden="true"></div>
+      </div>
+      <div class="replay__controls">
+        <button class="btn btn--go" type="button" data-toggle>Play</button>
+        <div>
+          <label class="visually-hidden" for="replay-seek">Position in the workout</label>
+          <input id="replay-seek" type="range" min="0" max="1000" value="0" data-seek />
+        </div>
+        <p class="scale"><span data-low></span><i aria-hidden="true"></i><span data-high></span></p>
+      </div>
+    </div>
+
+    {list.map((w, i) => (
+      <div class="summary" data-summary={w.id} hidden={i !== 0}>
+        <dl class="totals">
+          <div><dt>Distance</dt><dd>{distance(w)}</dd></div>
+          <div><dt>Moving time</dt><dd>{clock(w.seconds)}</dd></div>
+          <div><dt>{w.sport === 'bike' ? 'Average speed' : 'Average pace'}</dt><dd>{tempo(w.sport, w.km / (w.seconds / 3600)).value} <small>{tempo(w.sport, 1).unit}</small></dd></div>
+          {w.ascent && <div><dt>Climbed</dt><dd>{w.ascent} m</dd></div>}
+          <div><dt>Heart rate</dt><dd>{w.avgHr} <small>average, {w.maxHr} highest</small></dd></div>
+        </dl>
+        <details>
+          <summary>{w.sport === 'swim' ? 'Every set' : w.sport === 'bike' ? 'Every 5 km' : 'Every kilometre'}</summary>
+          <div class="scroll-x" tabindex="0" role="region" aria-label={`Splits, ${names(w)}`}>
+            <table class="grid-table">
+              <thead><tr><th scope="col">Part</th><th scope="col">Time</th><th scope="col">{w.sport === 'bike' ? 'Speed' : 'Pace'}</th><th scope="col">Heart rate</th></tr></thead>
+              <tbody>
+                {splits(w).map((r) => {
+                  const pace = tempo(w.sport, r.kmh);
+                  return <tr><th scope="row">{r.name}{w.sport === 'swim' && `, ${r.metres} m`}</th><td>{clock(r.seconds)}</td><td>{pace.value} {pace.unit}</td><td>{r.hr ?? '–'}</td></tr>;
+                })}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    ))}
+  </div>
+</section>
+
+<style>
+  .replay { background: var(--paper-2); scroll-margin-top: 60px; }
+  .tab:not([aria-pressed='true']) { background: var(--paper); }
+  .replay__board { margin-top: 20px; padding: clamp(16px, 2.6vw, 36px); background: var(--paper); }
+  .replay__now { display: flex; flex-wrap: wrap; gap: 12px clamp(24px, 4vw, 60px); margin-bottom: 22px; font-variant-numeric: tabular-nums; }
+  dt { color: var(--ink-2); }
+  .replay__now dd { min-width: 3.2em; font-size: var(--step-2); font-weight: 700; line-height: 1.1; letter-spacing: -0.015em; white-space: nowrap; }
+  .replay__now :global(small), .totals small { font-size: var(--step--1); font-weight: 400; letter-spacing: 0; color: var(--ink-2); }
+  .beat dd::before { content: ''; display: inline-block; width: 15px; height: 15px; margin-right: 12px; background: var(--red); transform: rotate(45deg); animation: beat calc(60s / var(--bpm, 120)) infinite; }
+  @keyframes beat { 0%, 45%, 100% { scale: 0.75; } 15% { scale: 1.25; } }
+
+  .chart { display: grid; grid-template: 'y plot' clamp(200px, 30vw, 340px) 'e x' 30px / 52px 1fr; position: relative; touch-action: pan-y; cursor: ew-resize; }
+  .chart__y { grid-area: y; position: relative; }
+  .chart__x { grid-area: x; position: relative; }
+  .chart__plot { grid-area: plot; position: relative; border-bottom: 2px solid var(--ink); }
+  .chart__y, .chart__x { color: var(--ink-2); font-size: var(--step--1); font-variant-numeric: tabular-nums; }
+  .chart__y :global(span) { position: absolute; right: 12px; translate: 0 -45%; white-space: nowrap; }
+  .chart__x :global(span) { position: absolute; top: 9px; translate: -50% 0; white-space: nowrap; }
+  .chart__plot :global(svg) { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .chart__plot :global(.grid) { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .chart__plot :global(.ahead) { fill: var(--paper); opacity: 0.62; }
+  .chart__head { grid-area: plot; position: relative; pointer-events: none; }
+  .chart__head :global(i) { position: absolute; inset-block: -8px 0; width: 2px; margin-left: -1px; background: var(--ink); }
+  .chart__head :global(b) { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; background: var(--sign); border: 2px solid #000; rotate: 45deg; }
+
+  .pool { position: relative; height: 84px; margin: 0 0 26px 52px; }
+  .pool :global(svg) { width: 100%; height: 100%; }
+  .replay__controls { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px 24px; margin-top: 18px; }
+  .replay__controls .btn { min-width: 108px; }
+  .scale { display: flex; align-items: center; gap: 10px; color: var(--ink-2); font-size: var(--step--1); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .scale i { width: 110px; height: 14px; background: linear-gradient(90deg in oklab, var(--hr-low), var(--hr-high)); }
+
+  .summary { margin-top: 28px; display: grid; gap: 22px; }
+  .totals { display: flex; flex-wrap: wrap; gap: 16px clamp(28px, 4vw, 60px); }
+  .totals dd { font-size: var(--step-1); font-weight: 700; }
+  summary { width: fit-content; padding: 8px 0; font-weight: 700; cursor: pointer; }
+  details[open] summary { margin-bottom: 6px; }
+  .grid-table { max-width: 760px; }
+  @media (max-width: 760px) {
+    .chart { grid-template-columns: 40px 1fr; }
+    .chart__y :global(span) { right: 8px; }
+    .pool { margin-left: 0; height: 64px; }
+    .replay__now { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 10px; }
+    .replay__now dd { min-width: 0; font-size: 1.3rem; }
+    .replay__now dt { font-size: var(--step--1); }
+    .replay__controls { grid-template-columns: auto 1fr; }
+    .scale { grid-column: 1 / -1; }
+  }
+</style>
+
+<script>
+  import { createReplay } from '../scripts/replay.js';
+  const board = document.querySelector('[data-replay]');
+  if (board) {
+    const replay = createReplay(board);
+    const tabs = [...document.querySelectorAll('[data-workout]')];
+    for (const tab of tabs) {
+      tab.addEventListener('click', () => {
+        for (const t of tabs) t.setAttribute('aria-pressed', String(t === tab));
+        for (const s of document.querySelectorAll('[data-summary]')) s.hidden = s.dataset.summary !== tab.dataset.workout;
+        replay.open(tab.dataset.workout);
+      });
+    }
+  }
+</script>

@@ -1,35 +1,26 @@
 ---
-import { withBase } from '../lib/paths.js';
+import { sections } from '../lib/site.js';
+import profile from '../data/profile.json';
 const year = new Date().getFullYear();
+const links = await sections();
 ---
 <footer class="footer">
-  <div class="container">
-    <div class="footer__top">
-      <p class="footer__farewell">See you <em>out there.</em></p>
-      <a class="text-link" href="#main">Back to the top <span aria-hidden="true">↑</span></a>
-    </div>
-    <div class="footer__bottom">
-      <p>© {year} klatsch187 · Personal field notes</p>
-      <nav aria-label="Footer">
-        <a href={withBase('/about/')}>About</a>
-        <a href={withBase('/travel/')}>Travel</a>
-        <a href={withBase('/training/')}>Training</a>
-        <a href={withBase('/games/')}>Games</a>
-        <a href={withBase('/reviews/')}>Reviews</a>
-        <a href="https://github.com/Klatsch187/klatsch187.github.io">Source ↗</a>
-      </nav>
-    </div>
+  <div class="wrap footer__in">
+    <p class="footer__bye">See you out there.</p>
+    <nav aria-label="Footer"><ul>
+      {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+      {profile.links.map((l) => <li><a href={l.url}>{l.label}</a></li>)}
+      <li><a href="https://github.com/Klatsch187/klatsch187.github.io">Source code</a></li>
+    </ul></nav>
+    <p class="footer__small">Klatsch187, {year}. No cookies, no tracking.</p>
   </div>
 </footer>
 <style>
-  .footer { margin-top: var(--space-8); padding-block: 44px 24px; background: var(--color-surface-2); }
-  .footer__top, .footer__bottom { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 24px; }
-  .footer__top { padding-bottom: 36px; }
-  .footer__farewell { font-family: var(--font-serif); font-size: clamp(2rem, 4vw, 3.6rem); letter-spacing: -.05em; line-height: 1.1; margin: 0; }
-  .footer__farewell em { font-weight: 350; }
-  .footer__top > a { font-size: 12px; }
-  .footer__bottom { padding-top: 20px; border-top: 1px solid var(--color-border-strong); color: var(--color-text-muted); font-size: 11px; }
-  .footer__bottom p { margin: 0; }
-  .footer nav { display: flex; flex-wrap: wrap; gap: 24px; }
-  .footer nav a { color: inherit; }
+  .footer { position: relative; z-index: 2; background: #000; color: #fff; padding-block: 48px 30px; }
+  .footer__in { display: grid; grid-template-columns: 1fr auto; gap: 28px 40px; align-items: end; }
+  .footer__bye { font-size: var(--step-3); font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
+  ul { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+  ul a { display: inline-block; padding-block: 6px; }
+  .footer__small { grid-column: 1 / -1; color: #b9c0c2; font-size: var(--step--1); }
+  @media (max-width: 900px) { .footer__in { grid-template-columns: minmax(0, 1fr); } }
 </style>

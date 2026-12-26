@@ -6,6 +6,7 @@ date: 2025-05-30
 tags: [desk, typing, loud]
 image: /images/reviews/keyboard.svg
 summary: Great to type on, terrible on video calls.
+draft: true
 ---
 
 PLACEHOLDER review — replace with your own words.

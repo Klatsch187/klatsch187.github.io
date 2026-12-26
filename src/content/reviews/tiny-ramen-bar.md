@@ -6,6 +6,7 @@ date: 2025-11-02
 tags: [ramen, cozy, late-night]
 image: /images/reviews/ramen.svg
 summary: Eight seats, one cook, zero regrets.
+draft: true
 ---
 
 PLACEHOLDER review — replace with your own words.
