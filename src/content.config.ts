@@ -5,7 +5,7 @@
 import { defineCollection } from 'astro:content';
 import { z } from 'astro/zod';
 import { glob } from 'astro/loaders';
-import { youtubeId } from './lib/youtube.js';
+import { isLocked } from './lib/film-lock.js';
 
 const reviews = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/reviews' }),
@@ -55,8 +55,10 @@ const trips = defineCollection({
       year: z.number().int().optional(),
       photos: z.array(z.object({ src: image(), alt: z.string() })).default([]),
       videos: z.array(z.object({
-        // The address of a YouTube film. Unlisted films and shorts work too.
-        url: z.string().refine((url) => youtubeId(url), 'This is not the address of a YouTube film.'),
+        // The locked address of a YouTube film, made by `npm run lock:films`.
+        url: z.string().refine(isLocked, 'This address is not locked. Run: npm run lock:films'),
+        // Shorts are filmed upright.
+        tall: z.boolean().default(false),
         title: z.string(),
         // Optional sentence next to the title.
         text: z.string().optional(),

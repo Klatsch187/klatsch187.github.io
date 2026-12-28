@@ -18,7 +18,8 @@
     "gen:ironman": "node scripts/generate-ironman.mjs",
     "import:coros": "node scripts/import-coros.mjs",
     "make:clouds": "node scripts/make-clouds.mjs",
-    "make:relief": "node scripts/make-relief.mjs"
+    "make:relief": "node scripts/make-relief.mjs",
+    "lock:films": "node scripts/lock-films.mjs"
   },
   "devDependencies": {
     "fit-file-parser": "^1.21.0"

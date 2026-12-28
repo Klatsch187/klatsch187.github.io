@@ -3,7 +3,7 @@ title: Amsterdam to Brussels by bike
 country: BEL
 year: 2024
 videos:
-  - url: https://www.youtube.com/watch?v=xxxxxxxxxxx
+  - url: locked:EOR522xjPikkTv2gknas/MHbEtSeFLfRpdN2EmpUVXaUeMjgBk1zRd8cLQhMMMopWGLUuyhjzy+0xQgHmOvdBQ2atWO8towOjig3tBl2lA7UUHLFjxINHi9SstbJ07f3xB9I6t5LrPr/FW0fdyf+gii2RMxX+AyYxW0vfuRh3FxDyNBIc56ZCzpBALGQwVpykHezXqdcjgP7zxnyIco9Lr/DaiZLYhuCPZJAfeU8h9Ie35wuzRAs7Edqx2mRqaAmGI/RCn+1/mBRPy9PShy4KbsKc6jpprzcX9Uo1WA9EeWKMp5/YExf82glN9dMwpQQSQ+52kzm+X6KI38M8VNkMA==
     title: Entspannti Velotour
     text: Swiss German for a relaxed bike tour.
     length: "6:51"

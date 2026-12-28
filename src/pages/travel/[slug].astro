@@ -101,7 +101,7 @@ const summary = c.visits.map((v) => `${v.year}${v.what ? ` ${v.what}` : ''}`).jo
       {stories.map((s) => (
         <article class="story">
           <h2>{s.title}</h2>
-          {s.videos.map((v) => <Film film={v} num={c.num}><p><strong>{v.title}.</strong>{v.text && ` ${v.text}`}</p><p class="note">Loads from YouTube when you press play.</p></Film>)}
+          {s.videos.map((v) => <Film film={v} num={c.num}><p><strong>{v.title}.</strong>{v.text && ` ${v.text}`}</p><p class="note">Needs a password. Loads from YouTube once it plays.</p></Film>)}
           <div class="prose"><s.Content /></div>
           {s.stages.length > 0 && <Stages stages={s.stages} caption="Time since the start, as in the film" />}
           {s.photos.map((p) => <Image src={p.src} alt={p.alt} widths={[480, 960, 1440]} sizes="(max-width: 860px) 92vw, 620px" format="webp" />)}

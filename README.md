@@ -88,15 +88,29 @@ Put the address of a YouTube film into a story, unlisted ones and shorts work to
 
 ```yaml
 videos:
-  - url: https://www.youtube.com/watch?v=xxxxxxxxxxx
+  - url: https://www.youtube.com/watch?v=...
     title: Entspannti Velotour
     length: "6:51"
     still: ../../assets/trips/amsterdam-brussels.jpg
 ```
 
+Then run `npm run lock:films` **before you commit**. It replaces the address by a
+locked one and needs no password. The build refuses a film that isn't locked.
+
 Only `url` and `title` are needed. Without `still`, a picture from the film, the
 outline of the country stands in. The film then also appears on the Trips page.
 Nothing is loaded from YouTube before somebody presses play.
+
+`npm run lock:films -- --new-password` sets or changes the password and locks every
+film again. The password is stored nowhere, so remember it. The files in the
+repository are public, and anybody can try passwords on them at home: take a few
+words, not a short one.
+
+What the lock does: the page and the repository no longer say where a film is.
+What it doesn't: titles and still pictures stay visible, whoever has the password
+can pass on the film's address, and on YouTube the film is as open as its own
+setting. A public film can still be found there, so set it to unlisted. An address
+that was ever committed in the open stays in the history: upload that film again.
 
 ## Workouts from a COROS watch
 

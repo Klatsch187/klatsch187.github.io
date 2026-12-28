@@ -5,6 +5,7 @@ year: 2026
 # All of these are optional:
 # photos:
 #   - { src: ../../assets/trips/kyrgyzstan-1.jpg, alt: What the photo shows }
+# After adding a film, run: npm run lock:films
 # videos:
 #   - url: https://www.youtube.com/watch?v=...
 #     title: Name of the film

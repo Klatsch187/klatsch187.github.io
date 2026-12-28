@@ -1,24 +1,35 @@
 ---
 /**
- * A film from YouTube, see `videos` in src/content/trips. The page itself holds
- * a still picture and a plain link: nothing is loaded from YouTube before
- * somebody presses play. The slot holds what the caption says.
+ * A film from YouTube, see `videos` in src/content/trips. Its address is locked:
+ * the page holds a still picture, and the password opens the address in the
+ * browser (src/lib/film-lock.js). Nothing is loaded from YouTube before that.
+ * The slot holds what the caption says.
  */
 import { Image } from 'astro:assets';
-import { filmLength, isTall, youtubeId } from '../lib/youtube.js';
+import { filmLength } from '../lib/youtube.js';
 import { outline } from '../lib/outline.js';
 const { film, num } = Astro.props;
-const id = youtubeId(film.url), length = filmLength(film.length);
+const length = filmLength(film.length);
 // Without a still picture, the outline of the country stands in.
 const shape = film.still ? null : outline(num);
 ---
-<figure class:list={['film', isTall(film.url) && 'film--tall']}>
-  <a class="film__screen" href={`https://www.youtube.com/watch?v=${id}`} data-film={id} data-title={film.title}>
+<figure class:list={['film', film.tall && 'film--tall']} data-film={film.url} data-title={film.title}>
+  <div class="film__screen">
     {film.still && <Image src={film.still} alt="" widths={[480, 800, 1280]} sizes="(max-width: 860px) 92vw, 640px" format="webp" />}
-    {shape && <svg viewBox={shape.box.join(' ')} aria-hidden="true"><path d={shape.path} /></svg>}
-    <span class="sign film__play"><span>Play the film</span>{length && <span class="sign__fig">{length}</span>}</span>
-    <span class="visually-hidden">{film.title}</span>
-  </a>
+    {shape && <svg class="film__shape" viewBox={shape.box.join(' ')} aria-hidden="true"><path d={shape.path} /></svg>}
+    <button class="sign film__play" type="button" data-play-film>
+      <span class="film__label">
+        <svg class="film__padlock" viewBox="0 0 16 20" width="16" height="20" aria-hidden="true"><path d="M0 8h16v12H0z" /><path d="M4 9V5a4 4 0 0 1 8 0v4" fill="none" stroke="currentColor" stroke-width="2.5" /></svg>
+        <span>Play the film<span class="visually-hidden">: {film.title}</span></span>
+      </span>
+      {length && <span class="sign__fig">{length}</span>}
+    </button>
+    <form class="film__form" hidden>
+      <label><span>Password</span><input class="field" type="password" name="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required /></label>
+      <button class="btn btn--go" type="submit">Open</button>
+      <p role="status">One password opens all films. Ask me for it.</p>
+    </form>
+  </div>
   <figcaption><slot /></figcaption>
 </figure>
 <style>
@@ -28,30 +39,75 @@ const shape = film.still ? null : outline(num);
   .film--tall .film__screen, .film--tall :global(iframe) { aspect-ratio: 9 / 16; }
   .film__screen { position: relative; display: block; overflow: hidden; }
   .film__screen :global(img) { width: 100%; height: 100%; object-fit: cover; }
-  .film__screen:has(svg) { background: var(--meadow); }
-  .film__screen svg { width: 100%; height: 100%; padding: 7%; }
-  .film__screen path { fill: #fff; stroke: #000; stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .film__screen:has(.film__shape) { background: var(--meadow); }
+  .film__shape { width: 100%; height: 100%; padding: 7%; }
+  .film__shape path { fill: #fff; stroke: #000; stroke-width: 2; vector-effect: non-scaling-stroke; }
   /* The arrow of a trail sign and the triangle on a play button point the same way. */
   .film__play { position: absolute; left: 0; bottom: clamp(14px, 6%, 32px); width: auto; gap: 26px; }
-  .film__screen:hover .film__play { transform: translateX(8px); }
+  .film__label { display: flex; align-items: center; gap: 12px; }
+  .film__padlock { flex: none; margin-top: -4px; fill: currentColor; }
+  .film__form { position: absolute; inset: auto 0 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; padding: 14px 16px 12px; background: var(--paper); border: 2px solid var(--ink); }
+  .film__form label { display: grid; font-weight: 700; line-height: 1.4; }
+  .film__form p { grid-column: 1 / -1; font-size: var(--step--1); line-height: 1.4; }
   figcaption { max-width: 62ch; }
 </style>
 <script>
-  /** Swaps the picture for the player. One film at a time: starting another puts the picture back. */
-  let playing = null;
-  for (const link of document.querySelectorAll('[data-film]')) {
-    link.addEventListener('click', (event) => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; // a new tab is a new tab
-      event.preventDefault();
-      if (playing) playing.frame.replaceWith(playing.link);
+  /**
+   * Asks for the password once per visit, then swaps the picture for the player.
+   * One film at a time: starting another puts the picture back.
+   */
+  import lock from '../data/film-lock.json';
+  import { openFilm, openLock } from '../lib/film-lock.js';
+
+  const STORE = 'film-key';
+  let secret = null, playing = null;
+  try { secret = sessionStorage.getItem(STORE); } catch { /* Then the password is asked once per page. */ }
+  const remember = (value) => {
+    secret = value;
+    try { value ? sessionStorage.setItem(STORE, value) : sessionStorage.removeItem(STORE); } catch { /* See above. */ }
+  };
+
+  for (const film of document.querySelectorAll('[data-film]')) {
+    const screen = film.querySelector('.film__screen'), play = film.querySelector('[data-play-film]');
+    const form = film.querySelector('form'), field = form.elements.password;
+    const button = form.querySelector('button'), status = form.querySelector('p');
+
+    const askFirst = () => { play.hidden = true; form.hidden = false; field.focus(); };
+    const start = async () => {
+      let id;
+      try { id = await openFilm(film.dataset.film, secret); } catch { remember(null); return askFirst(); } // the password has changed since
+      if (playing) playing.frame.replaceWith(playing.screen);
       const frame = document.createElement('iframe');
-      frame.src = `https://www.youtube-nocookie.com/embed/${link.dataset.film}?autoplay=1&rel=0&playsinline=1`;
-      frame.title = link.dataset.title;
+      frame.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`;
+      frame.title = film.dataset.title;
       frame.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
       frame.referrerPolicy = 'strict-origin-when-cross-origin'; // the player refuses to start without it
-      link.replaceWith(frame);
-      playing = { link, frame };
+      form.hidden = true;
+      play.hidden = false;
+      screen.replaceWith(frame);
+      playing = { screen, frame };
       frame.focus();
+    };
+
+    play.addEventListener('click', () => (secret ? start() : askFirst()));
+    form.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      form.hidden = true;
+      play.hidden = false;
+      play.focus();
+    });
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (button.disabled) return;
+      button.disabled = true;
+      status.textContent = 'One moment.';
+      const opened = await openLock(field.value, lock);
+      button.disabled = false;
+      if (!opened) { status.textContent = 'That is not the password.'; return field.select(); }
+      field.value = '';
+      status.textContent = '';
+      remember(opened);
+      start();
     });
   }
 </script>
