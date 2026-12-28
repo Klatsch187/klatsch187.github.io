@@ -13,6 +13,7 @@ country I have been to is cut out of its real mountains.
 | `/projects/` | Things I built |
 | `/games/` | Reaction Time and Memory Match |
 | `/reviews/` | Book reviews, the whole shelf, films and webtoons |
+| `/paintings/` | The newest painting on an easel, the earlier ones in a mountain hut to walk into |
 | `/about/` | Traits as a mountain range, studies and work, side quests, a timeline |
 | `/credits/` | Terrain data, maps, fonts and code from others |
 
@@ -46,6 +47,7 @@ never reach the published site.
 | A story, photos or a film for a country | `src/content/trips/*.md` (copy `draft-example.md`) |
 | Projects | `src/content/projects/*.md` (copy `draft-example.md`) |
 | Reviews | `src/content/reviews/*.md` |
+| Paintings | `npm run add:painting`, see [Paintings](#paintings) |
 | The shelf, films, anime, webtoons | `src/data/shelf.json` |
 | Studies and work | `src/data/background.json` |
 | Side quests, done and open | `src/data/side-quests.json` |
@@ -114,6 +116,18 @@ What it doesn't: titles and still pictures stay visible, whoever has the passwor
 can pass on the film's address, and on YouTube the film is as open as its own
 setting. A public film can still be found there, so set it to unlisted. An address
 that was ever committed in the open stays in the history: upload that film again.
+
+### Paintings
+
+```bash
+npm run add:painting -- photo.jpg "Title of the painting"
+```
+
+This turns the photo upright, makes it smaller, removes everything the camera wrote
+into it (the place, too) and starts a file in `src/content/paintings/`. Fill in what
+the painting shows, remove `draft: true`, done. Crop the photo to the edge of the
+painting first; the page never crops. A test fails if a picture with camera data
+ends up in `src/assets`.
 
 ## Workouts from a COROS watch
 
@@ -215,6 +229,23 @@ Derny. If it changes there, change it here.
 - The mountain range on the About page comes from `src/data/traits.json`: peaks as
   high as the scores, valleys carved by simulated rain (`src/lib/massif.js`).
 - Without WebGL the flat drawing stays, or a picture in the case of Lake Thun.
+
+## How the gallery works
+
+- The hut stands twice: small on the homepage trail, and in full on `/paintings/`. Both
+  come from `src/scripts/hut.js`. "Into the hut" on the homepage sends the runner off the
+  trail to its door, then the paintings page takes over and he walks in.
+- `src/lib/gallery.js` decides where walls, windows and paintings go. The hut grows with
+  the number of paintings. With a `size`, small ones stay smaller than large ones, but all
+  of them hang larger than life.
+- `src/scripts/gallery.js` lets the runner walk. The hut fills the window and has no buttons:
+  a click on the floor or on a painting sends him there, a second click on the painting
+  comes closer, both doors lead out, dragging looks around. With the keyboard it is the
+  arrow keys, Enter and Escape. It draws only when something moves.
+- `overview()` in `hut.js` is the first view of the hut. The homepage ends with it and hands
+  over its last picture, so nothing jumps while the paintings page builds its own hut.
+- Until there are two paintings the frames are empty. The earlier paintings also hang in a
+  plain list below the hut, and that is all there is without WebGL.
 
 ## Deploying
 

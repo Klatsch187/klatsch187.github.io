@@ -30,3 +30,19 @@ test('trip stories belong to a visited country, project links exist', () => {
   for (const file of readdirSync(at('../src/content/trips'))) assert.ok(codes.has(readFileSync(at(`../src/content/trips/${file}`), 'utf8').match(/^country: (\w+)/m)[1]), file);
   for (const e of read('../src/data/background.json').columns.flatMap((c) => c.entries)) if (e.project) assert.ok(existsSync(at(`../src/content/projects/${e.project}.md`)), e.project);
 });
+
+test('no picture in the public repository carries camera data, which can hold the place', () => {
+  const pictures = readdirSync(at('../src/assets'), { recursive: true }).filter((f) => /\.(jpe?g|png|webp|avif|tiff?)$/i.test(f));
+  assert.ok(pictures.length > 0);
+  for (const file of pictures) {
+    const bytes = readFileSync(at(`../src/assets/${file.replaceAll('\\', '/')}`));
+    for (const mark of ['Exif\0\0', 'eXIf', 'EXIF', 'http://ns.adobe.com/xap/', '<x:xmpmeta']) assert.ok(!bytes.includes(mark), `${file} still has camera data. Add it with: npm run add:painting, or remove the data first.`);
+  }
+});
+
+test('a painting that is no longer a draft says what it shows', () => {
+  for (const file of readdirSync(at('../src/content/paintings')).filter((f) => f.endsWith('.md'))) {
+    const text = readFileSync(at(`../src/content/paintings/${file}`), 'utf8');
+    if (!/^draft: true/m.test(text)) assert.ok(!/^alt: What the painting shows$/m.test(text), file);
+  }
+});

@@ -59,8 +59,10 @@ const area = 'M0 100 ' + trail.map((p, i) => `L${((i / (trail.length - 1)) * 100
   .hike__stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: linear-gradient(var(--sky) 6%, var(--haze) 44%); }
   .hike__still, .hike__canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .hike[data-opening] .hike__stage { background: var(--meadow); }
-  .hike[data-opening][data-live] .hike__stage { background: linear-gradient(var(--sky) 6%, var(--haze) 44%); }
+  .hike[data-live] .hike__stage { background: linear-gradient(var(--sky) 6%, var(--haze) 44%); }
   .hike[data-opening] .hike__still { visibility: hidden; }
+  /* The sky of the canvas is transparent: the still picture would shine through, balloon and all. */
+  .hike[data-live] .hike__still { opacity: 0; transition: opacity 900ms 700ms; }
   .hike__canvas { opacity: 0; transition: opacity 700ms; }
   .hike__canvas.is-ready { opacity: 1; }
   /* Two layers of the same strip, sliding at different speeds behind the mountains. */
@@ -75,6 +77,8 @@ const area = 'M0 100 ' + trail.map((p, i) => `L${((i / (trail.length - 1)) * 100
   :global(:root[data-theme='light']) .hike__still--night, :global(:root[data-theme='dark']) .hike__still--day { display: none; }
   .hike__stops { position: relative; margin-top: -100vh; margin-top: -100svh; pointer-events: none; }
   .hike__stops :global(.post) { pointer-events: auto; }
+  .hike__stops, .hud { transition: opacity 350ms; }
+  .hike[data-leaving] :is(.hike__stops, .hud, .clouds) { opacity: 0; transition: opacity 350ms; }
 
   .hud { position: sticky; bottom: 0; z-index: 3; margin-top: -76px; display: grid; grid-template-columns: auto 1fr; align-items: stretch; height: 76px; background: color-mix(in srgb, var(--paper) 99.6%, transparent); /* 99.6%: see Nav.astro */ }
   .hud[hidden] { display: none; }
@@ -112,6 +116,7 @@ const area = 'M0 100 ' + trail.map((p, i) => `L${((i / (trail.length - 1)) * 100
     label: el.dataset.label,
     post: el.dataset.post,
     href: el.dataset.href,
+    door: el.dataset.door,
   }));
 
   async function start() {
@@ -209,6 +214,7 @@ const area = 'M0 100 ' + trail.map((p, i) => `L${((i / (trail.length - 1)) * 100
     canvas.addEventListener('webglcontextlost', () => {
       canvas.classList.remove('is-ready');
       delete hike.dataset.opening;
+      delete hike.dataset.live;
     });
 
     // The signposts in the landscape lead somewhere too.
@@ -217,7 +223,46 @@ const area = 'M0 100 ' + trail.map((p, i) => `L${((i / (trail.length - 1)) * 100
       return land.pick(e.clientX - box.left, e.clientY - box.top);
     };
     canvas.addEventListener('pointermove', (e) => { canvas.style.cursor = over(e)?.href ? 'pointer' : ''; });
-    canvas.addEventListener('click', (e) => { const stop = over(e); if (stop?.href) location.href = stop.href; });
+    canvas.addEventListener('click', (e) => {
+      const stop = over(e);
+      if (stop?.href) stop.href === stop.door ? enter(stop.door) : (location.href = stop.href);
+    });
+
+    // Into the hut: he leaves the trail and runs to its door, then the page changes.
+    function enter(href) {
+      if ('leaving' in hike.dataset) return;
+      if (calm) { location.href = href; return; }
+      hike.dataset.leaving = '';
+      document.head.append(Object.assign(document.createElement('link'), { rel: 'prefetch', href }));
+      const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav'));
+      land.enter(top).then(() => {
+        handOver(top);
+        location.href = href;
+        setTimeout(comeBack, 5000); // no connection
+      });
+    }
+    /** The last picture goes along. The paintings page shows it until its own hut is built. */
+    function handOver(top) {
+      const picture = document.createElement('canvas'), g = picture.getContext('2d'), css = getComputedStyle(hike);
+      const { clientWidth: w, clientHeight: h } = canvas, sky = g.createLinearGradient(0, h * 0.06 - top, 0, h * 0.44 - top);
+      picture.width = w; picture.height = h - top;
+      sky.addColorStop(0, css.getPropertyValue('--sky').trim());
+      sky.addColorStop(1, css.getPropertyValue('--haze').trim());
+      g.fillStyle = sky;
+      g.fillRect(0, 0, w, h);
+      land.drawNow(); // what is on a WebGL canvas can only be read right after drawing
+      g.drawImage(canvas, 0, -top, w, h);
+      try { sessionStorage.setItem('hut', picture.toDataURL('image/jpeg', 0.88)); } catch { /* It works without. */ }
+    }
+    function comeBack() { delete hike.dataset.leaving; land.comeBack(); }
+    hike.addEventListener('click', (e) => {
+      const link = e.target.closest('a[data-door]');
+      if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      enter(link.href);
+    });
+    // The browser's back button may bring this page back just as it was left.
+    addEventListener('pageshow', (e) => { if (e.persisted && 'leaving' in hike.dataset) comeBack(); });
 
     paint();
     const opening = 'opening' in hike.dataset && scrollY < 40;

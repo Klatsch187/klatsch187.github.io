@@ -50,6 +50,7 @@
   --step-4: clamp(2.9rem, 1.9rem + 4.6vw, 5.8rem);
   --gap: clamp(20px, 4vw, 56px);
   --width: 1320px;
+  --nav: 61px; /* height of the navigation */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   color-scheme: light;
 }
@@ -81,8 +82,8 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden]:not([hidden='until-found']) { display: none !important; }
 /* Keeps jump targets and keyboard focus clear of the sticky navigation, which has two rows on phones. */
-html { scroll-behavior: smooth; scroll-padding-top: 62px; -webkit-text-size-adjust: 100%; }
-@media (max-width: 760px) { html { scroll-padding-top: 89px; } }
+html { scroll-behavior: smooth; scroll-padding-top: var(--nav); -webkit-text-size-adjust: 100%; }
+@media (max-width: 760px) { :root { --nav: 88px; } }
 body {
   margin: 0;
   background: var(--paper);

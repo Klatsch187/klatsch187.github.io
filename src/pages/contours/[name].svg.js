@@ -8,7 +8,7 @@ import { heroRun } from '../../lib/workouts.js';
 
 // Which part of the terrain each page shows (fractions of the grid).
 const WINDOWS = {
-  training: [0.16, 0.5], travel: [0.1, 0.66], projects: [0.3, 0.33], games: [0.02, 0.4], about: [0.34, 0.12], reviews: [0.3, 0.56], lost: [0.05, 0.2],
+  training: [0.16, 0.5], travel: [0.1, 0.66], projects: [0.3, 0.33], games: [0.02, 0.4], about: [0.34, 0.12], reviews: [0.3, 0.56], paintings: [0.12, 0.28], lost: [0.05, 0.2],
 };
 export const getStaticPaths = () => Object.keys(WINDOWS).map((name) => ({ params: { name } }));
 

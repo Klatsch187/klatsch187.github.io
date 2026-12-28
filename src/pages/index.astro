@@ -14,6 +14,7 @@ import { daysUntil } from '../lib/training-dates.js';
 import { withBase } from '../lib/paths.js';
 
 const projects = (await published('projects')).sort((a, b) => a.data.order - b.data.order);
+const paintings = await published('paintings');
 const days = daysUntil(config.race.date);
 const hours = Number(config.goalFinish.split(':')[0]);
 const far = [...countries].filter((c) => !c.isHome).sort((a, b) => b.km - a.km);
@@ -24,6 +25,7 @@ const figures = {
   projects: projects.length,
   games: games.length,
   reviews: `${shelf.books.length} books`,
+  paintings: paintings.length || null,
 };
 const links = await sections();
 ---
@@ -58,6 +60,16 @@ const links = await sections();
       <Fragment slot="signs">
         {projects.slice(0, 3).map((p) => <Sign href={withBase(`/projects/#${p.id}`)}>{p.data.title}</Sign>)}
         <Sign href={withBase('/projects/')}>All {projects.length} projects</Sign>
+      </Fragment>
+    </Stop>
+
+    <Stop at={0.7} side="left" name="Paintings" label="Paintings" post="left" href={withBase('/paintings/')} door={withBase('/paintings/#gallery')}>
+      <p class="lead">{paintings.length > 1
+        ? `${inWords(paintings.length)} so far. The newest stands on the easel, the others hang in the hut.`
+        : `I have begun to paint. This hut is the gallery${paintings.length ? '. The first one stands on the easel.' : ', the frames are still empty.'}`}</p>
+      <Fragment slot="signs">
+        <Sign href={withBase('/paintings/#gallery')} data-door>Into the hut</Sign>
+        {paintings.length > 0 && <Sign href={withBase('/paintings/')}>The newest one</Sign>}
       </Fragment>
     </Stop>
 

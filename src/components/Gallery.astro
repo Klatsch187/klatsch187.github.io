@@ -1,0 +1,135 @@
+---
+/**
+ * The gallery as a hut to walk into. It fills the window and has no buttons: a
+ * click on the hut leads in, a click on a door out, on the floor or a painting he
+ * walks there, and dragging looks around. Whoever arrives with #gallery, like from
+ * the homepage, goes straight in. The slot holds the same paintings as a plain
+ * list; `.instead` in it only shows without WebGL.
+ */
+import { withBase } from '../lib/paths.js';
+const { paintings, newest } = Astro.props;
+const empty = !paintings.some((p) => p.src);
+const options = { paintings, newest, models: withBase('/models/props.glb'), contours: withBase('/contours/paintings.svg') };
+---
+<div class="gallery" id="gallery" data-gallery={JSON.stringify(options)}>
+  <div class="room" data-place="outside">
+    <canvas tabindex="0" role="group" aria-roledescription="3D room" aria-label={`A mountain hut with ${empty ? 'empty frames' : 'paintings'} on its walls. Enter goes in. Inside, the arrow keys walk and turn, ${empty ? '' : 'Enter shows the painting in front of you up close, '}Escape goes outside.`}></canvas>
+    <img class="arrival" alt="" decoding="sync" hidden />
+    <p class="hint" aria-hidden="true">
+      <span class="mouse">Click</span><span class="touch">Tap</span>
+      <span class="out">the hut to go in.</span>
+      <span class="in">where you want to walk, or a door to go outside.</span>
+      Drag to look around.
+    </p>
+    <p class="visually-hidden" aria-live="polite"></p>
+  </div>
+  {/* Before paint: keep the window free for the hut, and show it as the homepage left it until it is built. */}
+  <script is:inline>
+    (function () {
+      var gallery = document.currentScript.parentElement;
+      try {
+        if (!document.createElement('canvas').getContext('webgl2')) return;
+        gallery.dataset.live = '';
+        var picture = sessionStorage.getItem('hut'), arrival = gallery.querySelector('.arrival');
+        sessionStorage.removeItem('hut');
+        if (picture && location.hash === '#gallery') { arrival.src = picture; arrival.hidden = false; }
+      } catch (e) { /* It works without the picture. */ }
+    })();
+  </script>
+  <slot />
+</div>
+<style>
+  .room { display: none; position: relative; height: calc(100vh - var(--nav)); height: calc(100svh - var(--nav)); overflow: hidden; background: linear-gradient(var(--sky), var(--haze) 60%); }
+  .gallery[data-live] .room { display: block; }
+  .gallery[data-live] :global(.instead) { display: none; }
+  canvas, .arrival { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+  canvas { opacity: 0; cursor: grab; touch-action: pan-y pinch-zoom; -webkit-tap-highlight-color: transparent; }
+  .room[data-ready] canvas { opacity: 1; transition: opacity 300ms; }
+  canvas:active { cursor: grabbing; }
+  canvas[data-over='go'], canvas[data-over='walk'] { cursor: pointer; }
+  canvas[data-over='closer'] { cursor: zoom-in; }
+  canvas[data-over='away'] { cursor: zoom-out; }
+  canvas:focus-visible { outline-offset: -5px; }
+  .arrival { transition: opacity 400ms 100ms; pointer-events: none; }
+  .room[data-ready] .arrival { opacity: 0; }
+  /* Says what to do until somebody does it. */
+  .hint { position: absolute; left: 50%; bottom: 22px; translate: -50% 0; width: max-content; max-width: calc(100% - 2 * var(--gap)); padding: 9px 16px 6px; background: #fff; color: #000; border: 2px solid #000; font-weight: 600; line-height: 1.35; text-align: center; text-wrap: balance; pointer-events: none; opacity: 0; transition: opacity 300ms; }
+  .room[data-ready][data-hint] .hint { opacity: 1; transition-delay: 500ms; }
+  .room[data-place='outside'] .in, .room[data-place='inside'] .out { display: none; }
+  .touch { display: none; }
+  @media (pointer: coarse) { .mouse { display: none; } .touch { display: inline; } }
+</style>
+<script>
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right' };
+
+  async function start(root) {
+    const options = JSON.parse(root.dataset.gallery);
+    const room = root.querySelector('.room'), canvas = root.querySelector('canvas'), label = root.querySelector('[aria-live]');
+    const { createGallery } = await import('../scripts/gallery.js');
+    // The hint is there until the visitor has done something in this place.
+    const known = new Set();
+    const act = () => { known.add(room.dataset.place); delete room.dataset.hint; };
+    const gallery = await createGallery(canvas, {
+      ...options, calm, theme: document.documentElement.dataset.theme,
+      onnear(i) { const p = options.paintings[i]; label.textContent = p?.title ? `${p.title}. ${p.facts}` : ''; },
+      onplace(place) { room.dataset.place = place; room.toggleAttribute('data-hint', !known.has(place)); },
+    });
+
+    addEventListener('themechange', (e) => gallery.setTheme(e.detail.theme));
+    new ResizeObserver(() => gallery.resize()).observe(canvas);
+    new IntersectionObserver(([e]) => gallery.visible(e.isIntersecting)).observe(canvas);
+    canvas.addEventListener('webglcontextlost', () => { gallery.destroy(); delete root.dataset.live; });
+
+    // A short press is a click, a long way with the finger or mouse looks around.
+    let from = null, moved = 0;
+    const spot = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      from = [e.clientX, e.clientY]; moved = 0;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!from) { if (e.pointerType === 'mouse') canvas.dataset.over = gallery.over(...spot(e)); return; }
+      const dx = e.clientX - from[0], dy = e.clientY - from[1];
+      moved += Math.abs(dx) + Math.abs(dy);
+      if (moved < 7) return;
+      from = [e.clientX, e.clientY];
+      canvas.dataset.over = '';
+      gallery.drag(-dx * Math.max(0.005, 2.6 / canvas.clientWidth), e.pointerType === 'mouse' ? dy * 0.0025 : 0); // a phone has less room to drag
+      act();
+    });
+    canvas.addEventListener('pointerup', (e) => { if (from && moved < 7) { gallery.tap(...spot(e)); act(); } from = null; });
+    canvas.addEventListener('pointercancel', () => { from = null; });
+    canvas.addEventListener('pointerleave', () => { canvas.dataset.over = gallery.over(); });
+
+    canvas.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const way = KEYS[e.key];
+      if (way) { e.preventDefault(); gallery.hold(way, true); }
+      else if (e.key === 'Enter') { e.preventDefault(); gallery.act(); }
+      else if (e.key === 'Escape') gallery.back();
+      else return;
+      act();
+    });
+    canvas.addEventListener('keyup', (e) => { if (KEYS[e.key]) gallery.hold(KEYS[e.key], false); });
+    canvas.addEventListener('blur', () => gallery.rest());
+
+    await gallery.ready;
+    room.dataset.ready = '';
+    // A sign points here: a moment to see the hut, then in.
+    const arrive = () => setTimeout(() => gallery.enter(), calm ? 0 : 500);
+    for (const sign of document.querySelectorAll('a[href="#gallery"]')) sign.addEventListener('click', arrive);
+    if (location.hash === '#gallery') arrive();
+    else room.dataset.hint = '';
+  }
+
+  const soon = new IntersectionObserver((entries) => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting) continue;
+      soon.unobserve(target);
+      start(target).catch((error) => { delete target.dataset.live; console.warn('3D room not available, showing the list.', error); });
+    }
+  }, { rootMargin: '300px' });
+  document.querySelectorAll('[data-gallery][data-live]').forEach((el) => soon.observe(el));
+</script>

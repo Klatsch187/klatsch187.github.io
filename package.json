@@ -16,6 +16,7 @@
     "preview": "astro preview",
     "astro": "astro",
     "gen:ironman": "node scripts/generate-ironman.mjs",
+    "add:painting": "node scripts/add-painting.mjs",
     "import:coros": "node scripts/import-coros.mjs",
     "make:clouds": "node scripts/make-clouds.mjs",
     "make:relief": "node scripts/make-relief.mjs",

@@ -6,7 +6,8 @@
  * every 25 m, haze in the distance.
  *
  * What stands in it (runner, castle, camper, hut, cows ...) was modelled in
- * Blender, see scripts/blender/props.py.
+ * Blender, see scripts/blender/props.py. Only the gallery hut is built in hut.js,
+ * and one can go in: the runner leaves the trail and the paintings page takes over.
  *
  * It only draws when something changes (scroll, resize, theme), so it costs
  * nothing while you read.
@@ -18,6 +19,8 @@ import {
   TubeGeometry, Vector2, Vector3, WebGLRenderer,
 } from 'three';
 import { SIZE, Z_NEAR, LAKE, buildGround, buildShade, buildTrail, heightAt, noise } from '../lib/terrain.js';
+import { THICK, hang } from '../lib/gallery.js';
+import { APPROACH, EASEL, WAIT, easelGeometry, hutGeometry, hutSign, overview } from './hut.js';
 import { Runner, facing, loadProps, propMaterial, shadowPatch } from './props.js';
 
 const LIGHT = new Vector3(-0.66, 0.5, -0.36).normalize();
@@ -45,6 +48,7 @@ const SCENERY = [
   { model: 'castle', at: 0.165, out: -11.5, back: 18.5, turn: 24, room: 7, clear: 12, high: 8 },
   { model: 'van', at: 0.36, out: 6.2, back: 7.5, turn: 8, room: 4.5, clear: 12, high: 2.4 },
   { model: 'hut', at: 0.6, out: -8.5, back: 14, turn: 30, room: 5.5, clear: 11, high: 4 },
+  { model: 'gallery', at: 0.7, out: 6.5, back: 18, turn: -34, room: 8, clear: 13, high: 5, scale: 0.86 },
   { model: 'bench', at: 0.83, out: 9.5, back: -2.5, turn: 158, room: 3.4, clear: 10, high: 0.8, scale: 1.25 },
   { model: 'arch', at: 1, out: 0.3, back: 1.6, along: true, room: 5 },
   { model: 'cow', at: 0.1, out: -9, back: 1, turn: 30, room: 2.2, high: 1, scale: 1.25 },
@@ -53,7 +57,7 @@ const SCENERY = [
   { model: 'cowGrey', at: 0.25, out: 12.5, back: 6, turn: -20, room: 2.2, high: 1, scale: 1.2 },
   { model: 'cow', at: 0.45, out: 9.5, back: 1, turn: 15, room: 2.2, high: 1, scale: 1.25 },
   { model: 'cow', at: 0.46, out: 13, back: 5, turn: 190, room: 2.2, high: 1, scale: 1.25 },
-  { model: 'cowGrey', at: 0.72, out: 9, back: 2, turn: 200, room: 2.2, high: 1, scale: 1.25 },
+  { model: 'cowGrey', at: 0.7, out: 17, back: 9, turn: 200, room: 2.2, high: 1, scale: 1.25 },
   { model: 'cow', at: 0.9, out: -9.5, back: 3, turn: 20, room: 2.2, high: 1, scale: 1.2 },
   { model: 'bale', at: 0.2, out: -8, back: 3, turn: 30, room: 1.4, high: 0.5, scale: 1.2 },
   { model: 'bale', at: 0.2, out: -10.2, back: 5.4, turn: -15, room: 1.4, high: 0.5, scale: 1.2 },
@@ -84,6 +88,7 @@ export function createLandscape(canvas, trace, stops, { theme = 'light', models 
   uniforms.uContourStrength = { value: 0.5 };
   uniforms.uAmbient = { value: 0.5 };
   uniforms.uProgress = { value: 0 };
+  uniforms.uSide = { value: 0 };
   uniforms.uMap = { value: 0 };
   uniforms.uNight = { value: 0 };
   uniforms.uLight = { value: LIGHT };
@@ -244,12 +249,12 @@ export function createLandscape(canvas, trace, stops, { theme = 'light', models 
   // ---- the trail -------------------------------------------------------------
   const points = trail.map((p) => new Vector3(p.x, heightAt(ground, p.x, p.z) + 0.16, p.z));
   const curve = new CatmullRomCurve3(points);
-  const tube = (radius, fragment, offset) => {
-    const mesh = new Mesh(new TubeGeometry(curve, 900, radius, 6), new ShaderMaterial({
+  const tube = (radius, fragment, offset, line = curve, pieces = 900) => {
+    const mesh = new Mesh(new TubeGeometry(line, pieces, radius, 6), new ShaderMaterial({
       uniforms,
       vertexShader: `varying vec2 vUv; varying float vDepth;
         void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position + vec3(0.0, ${offset}, 0.0), 1.0); vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: `${FOG} uniform vec3 uDone, uTodo, uEdge; uniform float uProgress; varying vec2 vUv; varying float vDepth;
+      fragmentShader: `${FOG} uniform vec3 uDone, uTodo, uEdge; uniform float uProgress, uSide; varying vec2 vUv; varying float vDepth;
         void main() { ${fragment} gl_FragColor = vec4(haze(c, vDepth), 1.0);
         #include <colorspace_fragment>
         }`,
@@ -258,6 +263,21 @@ export function createLandscape(canvas, trace, stops, { theme = 'light', models 
   };
   tube(0.4, 'vec3 c = uEdge;', '-0.02');
   tube(0.33, 'vec3 c = vUv.x < uProgress ? uDone : uTodo;', '0.1');
+
+  // A side path to the door of the gallery hut. It ends like the trail on the paintings page.
+  const hut = places.find((p) => p.model === 'gallery'), plan = hang([]), wall = plan.depth / 2 + THICK;
+  const along = Math.sin(hut.turn), across = Math.cos(hut.turn);
+  /** From the hut's own metres into the landscape; without a height onto the ground. */
+  const yard = (x, z, y) => {
+    const p = new Vector3(hut.x + (x * across + z * along) * hut.scale, 0, hut.z + (z * across - x * along) * hut.scale);
+    p.y = y === undefined ? heightAt(ground, p.x, p.z) + 0.1 : heightAt(ground, hut.x, hut.z) - 0.1 + y * hut.scale;
+    return p;
+  };
+  const fork = curve.getPointAt(hut.at), approach = APPROACH.map(([x, z]) => yard(x, wall + z));
+  const sidePath = new CatmullRomCurve3([fork, ...[0.66, 0.33].map((t) => { const p = approach[0].clone().lerp(fork, t); p.y = heightAt(ground, p.x, p.z) + 0.1; return p; }), ...approach]);
+  tube(0.3, 'vec3 c = uEdge;', '-0.04', sidePath, 60);
+  tube(0.23, 'vec3 c = vUv.x < uSide ? uDone : uTodo;', '0.06', sidePath, 60);
+  const footsteps = sidePath.getSpacedPoints(200);
 
   // ---- signposts -------------------------------------------------------------
   const pole = new MeshBasicMaterial({ color: '#6d7679' });
@@ -295,12 +315,14 @@ export function createLandscape(canvas, trace, stops, { theme = 'light', models 
     group.position.set(gx, heightAt(ground, gx, p.z), p.z - 0.6);
     const post = new Mesh(new CylinderGeometry(0.09, 0.09, 5, 8), pole);
     post.position.y = 2.5;
-    const texture = drawSign(stop.label, side < 0);
+    // Away from the trail, but the one for the gallery points to its hut.
+    const tip = stop.door ? Math.sign(hut.x - gx) : side;
+    const texture = drawSign(stop.label, tip < 0);
     const board = new Mesh(new PlaneGeometry(4.4, 1.1), new MeshBasicMaterial({ map: texture, transparent: true, side: DoubleSide }));
-    board.position.set(side * 2.05, 4.2, 0.12);
+    board.position.set(side * (tip === side ? 2.05 : 1.3), 4.2, 0.12);
     group.add(post, board);
     scene.add(group);
-    signs.push({ stop, texture, board, side });
+    signs.push({ stop, texture, board, tip });
   }
 
   // You are here: the yellow diamond that marks every Swiss hiking trail.
@@ -315,7 +337,7 @@ export function createLandscape(canvas, trace, stops, { theme = 'light', models 
 
   // ---- models from Blender ----------------------------------------------------
   const height = (x, z) => heightAt(ground, x, z);
-  let runner = null, cabin = null, cable = null, balloon = null;
+  let runner = null, cabin = null, cable = null, balloon = null, house = null;
 
   function addShadows(list) {
     const position = [], dark = [], index = [];
@@ -343,11 +365,22 @@ export function createLandscape(canvas, trace, stops, { theme = 'light', models 
     return mesh;
   }
 
+  /** The hut of the paintings page, and the easel by its door. */
+  function gallery(material) {
+    const group = new Group(), easel = new Mesh(easelGeometry(), material);
+    house = new Mesh(hutGeometry(plan, { foot: 3, closed: true }), material);
+    easel.position.set(EASEL.x, 0, wall + EASEL.z);
+    easel.rotation.y = EASEL.turn;
+    group.add(house, hutSign(plan, () => invalidate()), easel);
+    return group;
+  }
+
   async function addModels(url) {
-    const props = await loadProps(url, propMaterial(uniforms, FOG));
+    const material = propMaterial(uniforms, FOG);
+    const props = await loadProps(url, material);
     if (!alive) return;
     for (const p of places) {
-      const model = props.copy(p.model);
+      const model = p.model === 'gallery' ? gallery(material) : props.copy(p.model);
       const size = p.scale ?? 1;
       model.position.set(p.x, height(p.x, p.z) - (p.high > 2 ? 0.1 : 0.02), p.z);
       model.rotation.y = p.turn;
@@ -424,17 +457,17 @@ export function createLandscape(canvas, trace, stops, { theme = 'light', models 
   const eye = new Vector3(), look = new Vector3(), spot = new Vector3();
   const above = new Vector3(), below = new Vector3(), aim = new Vector3();
   const ahead = new Vector3(), behind = new Vector3();
-  const length = curve.getLength();
   let progress = 0, shift = 0, map = 0, width = 1, heightPx = 1, portrait = false, alive = true;
   let waiting = 0, driven = false; // the animation frame that is due, and whether the opening draws by itself
   let lastDraw = 0, lastAt = 0, stride = 0, effort = 0, forward = true, heading = null;
+  let visit = 0, off = null, arrival = null; // 0..1 on the way to the hut, that way, and the picture at its end
 
   /** Moves the runner on; returns true while he still needs another frame. */
-  function run(p, done) {
+  function run(p, done, line = curve) {
     const now = performance.now();
     const dt = lastDraw ? Math.min(0.05, (now - lastDraw) / 1000) : 0;
     lastDraw = now;
-    const step = (p - lastAt) * length; // in units of the landscape
+    const step = (p - lastAt) * line.getLength(); // in units of the landscape
     lastAt = p;
     const moving = Math.abs(step) > 0.002;
     if (moving) forward = step > 0;
@@ -444,8 +477,9 @@ export function createLandscape(canvas, trace, stops, { theme = 'light', models 
     if (!moving && effort < 0.02) effort = 0;
     runner.pose(stride, effort, done);
     // Look along the trail; scrolling up makes him turn around.
-    curve.getPointAt(Math.min(1, p + 0.006), ahead);
-    curve.getPointAt(Math.max(0, p - 0.006), behind);
+    const reach = 1.5 / line.getLength();
+    line.getPointAt(Math.min(1, p + reach), ahead);
+    line.getPointAt(Math.max(0, p - reach), behind);
     const target = facing(behind, ahead) + (forward ? 0 : Math.PI);
     heading ??= target;
     const turn = Math.atan2(Math.sin(target - heading), Math.cos(target - heading));
@@ -519,23 +553,34 @@ export function createLandscape(canvas, trace, stops, { theme = 'light', models 
       eye.lerp(above, map);
       aim.lerp(below, map);
     }
+    // Off the trail to the hut: the picture ends as the paintings page begins.
+    const t = visit * visit * (3 - 2 * visit);
+    if (visit > 0) {
+      eye.lerp(arrival.eye, t);
+      aim.lerp(arrival.aim, t);
+      off.getPointAt(t, spot);
+    }
+    camera.fov = portrait ? 46 : 38;
+    if (visit > 0) camera.fov += (arrival.fov - camera.fov) * t;
     uniforms.uMap.value = map;
     camera.position.copy(eye);
     camera.lookAt(aim);
     // Slide the picture so the trail stays clear of the text panel.
-    const dx = portrait ? 0 : shift * width * 0.19;
-    const dy = portrait ? heightPx * (0.2 + 0.17 * last) : 0; // on phones the finish gate stands above the panel
+    const dx = portrait ? 0 : shift * width * 0.19 * (1 - t);
+    const dy = (portrait ? heightPx * (0.2 + 0.17 * last) * (1 - t) : 0) - (visit > 0 ? (arrival.top / 2) * t : 0); // on phones the finish gate stands above the panel
     camera.setViewOffset(width, heightPx, dx, dy, width, heightPx);
     // The marker floats over the runner; from above it is all you see of him.
-    const size = runner ? 0.42 + 0.85 * map : 1;
+    const size = (runner ? 0.42 + 0.85 * map : 1) * (1 - t) + 0.001;
     here.scale.setScalar(size);
     const done = Math.min(1, Math.max(0, (p - 0.985) / 0.013)); // over the finish line
     here.position.set(spot.x, spot.y + (runner ? 4.05 + 3 * map + 2.3 * done : 1.35), spot.z);
-    const busy = runner ? run(p, done) : false;
+    const busy = runner ? (visit > 0 ? run(t, 0, off) : run(p, done)) : false;
+    runner?.group.scale.setScalar(1.6 + (hut.scale - 1.6) * t); // larger than life on the trail, but not at the hut
     // To and fro over the valley, and parked before the camera gets there.
     if (cabin) cable.getPointAt(p < 0.63 ? 0.5 + 0.44 * Math.sin((p / 0.36) * 2 * Math.PI) : 0.06, cabin.position);
     if (balloon) balloon.position.set(34 - p * 32, 27 - p * 12 - last * 9 + Math.sin(p * 9) * 1.4, -84 - p * 100);
     uniforms.uProgress.value = p;
+    uniforms.uSide.value = visit > 0 ? footsteps.reduce((best, f, i) => (f.distanceTo(spot) < footsteps[best].distanceTo(spot) ? i : best), 0) / 200 : 0;
     renderer.render(scene, camera);
     if (busy) invalidate();
   }
@@ -550,8 +595,6 @@ export function createLandscape(canvas, trace, stops, { theme = 'light', models 
     camera.aspect = width / heightPx;
     const upright = width / heightPx < 0.8;
     if (!climb || upright !== portrait) { portrait = upright; planClimb(); }
-    camera.fov = portrait ? 46 : 38;
-    camera.updateProjectionMatrix();
     renderer.setSize(width, heightPx, false);
     invalidate();
   }
@@ -573,7 +616,8 @@ export function createLandscape(canvas, trace, stops, { theme = 'light', models 
   function pick(x, y) {
     pointer.set((x / width) * 2 - 1, 1 - (y / heightPx) * 2);
     ray.setFromCamera(pointer, camera);
-    const hit = ray.intersectObjects(signs.map((s) => s.board))[0];
+    const hit = ray.intersectObjects([...signs.map((s) => s.board), ...(house ? [house] : [])])[0];
+    if (hit?.object === house) { const stop = stops.find((s) => s.door); return stop ? { ...stop, href: stop.door } : null; }
     return hit ? signs.find((s) => s.board === hit.object).stop : null;
   }
 
@@ -584,7 +628,7 @@ export function createLandscape(canvas, trace, stops, { theme = 'light', models 
   // Signs are drawn on a canvas, so redraw them once the webfont is there.
   document.fonts?.load('700 74px Hind').then(() => {
     for (const s of signs) {
-      s.board.material.map = drawSign(s.stop.label, s.side < 0);
+      s.board.material.map = drawSign(s.stop.label, s.tip < 0);
       s.texture.dispose();
     }
     invalidate();
@@ -618,6 +662,30 @@ export function createLandscape(canvas, trace, stops, { theme = 'light', models 
       draw();
       requestAnimationFrame(step);
     },
+    /** He leaves the trail and runs to the hut. Ends with the first picture of the paintings page, below a navigation `top` pixels high. */
+    enter(top, ms = 1300) {
+      let start = 0;
+      const view = overview(plan, width / (heightPx - top)), { x, y, z } = view.at();
+      arrival = { eye: yard(x, z, y), aim: yard(0, 0, view.middle.y), fov: (Math.atan((Math.tan((view.fov * Math.PI) / 360) * heightPx) / (heightPx - top)) * 360) / Math.PI, top };
+      // As far as the place where he waits there.
+      const last = footsteps.findLastIndex((p) => (p.x - hut.x) * along + (p.z - hut.z) * across > (wall + WAIT) * hut.scale);
+      off = new CatmullRomCurve3([spot.clone(), ...[0.4, 0.55, 0.7, 0.85, 1].map((t) => footsteps[Math.round(last * t)])]);
+      lastAt = 0; forward = true;
+      driven = true;
+      return new Promise((done) => {
+        const step = (now) => {
+          if (!alive) return;
+          start ||= now;
+          visit = Math.min(1, Math.max(0.0001, (now - start) / ms));
+          draw();
+          if (visit < 1) requestAnimationFrame(step);
+          else done();
+        };
+        requestAnimationFrame(step);
+      });
+    },
+    /** Back on the trail, when the browser returns to this page. */
+    comeBack() { visit = 0; lastAt = progress; heading = null; driven = false; invalidate(); },
     destroy() { alive = false; renderer.dispose(); },
   };
 }

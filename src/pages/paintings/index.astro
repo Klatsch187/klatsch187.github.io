@@ -1,0 +1,142 @@
+---
+/**
+ * Paintings: the newest one stands on the easel, the earlier ones hang in the
+ * gallery below, a mountain hut that fills the window, and once more on a plain
+ * wall under it, never cropped. Until there are two, the frames are empty.
+ * Content: src/content/paintings/*.md. The same hut stands on the homepage trail;
+ * its door leads to #gallery.
+ */
+import { render } from 'astro:content';
+import { Image, getImage } from 'astro:assets';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHead from '../../components/PageHead.astro';
+import Gallery from '../../components/Gallery.astro';
+import Easel from '../../components/Easel.astro';
+import Sign from '../../components/Sign.astro';
+import { published } from '../../lib/site.js';
+
+const entries = (await published('paintings')).sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+const paintings = await Promise.all(entries.map(async (e) => {
+  const { image, date, medium, size } = e.data;
+  const when = date.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return {
+    ...e.data, id: e.id, text: e.body?.trim(), Content: (await render(e)).Content,
+    ratio: +(image.width / image.height).toFixed(3),
+    room: (await getImage({ src: image, width: Math.min(image.width, 1024), format: 'webp', quality: 84 })).src,
+    large: (await getImage({ src: image, width: Math.min(image.width, 2000), format: 'webp', quality: 88 })).src,
+    facts: [when, medium, size && `${size[0]}\u00a0×\u00a0${size[1]}\u00a0cm`].filter(Boolean).join(', '),
+  };
+}));
+const [newest, ...wall] = paintings;
+// Formats of the empty frames, width divided by height.
+const frames = [1.4, 0.75, 1];
+const hung = wall.length ? wall.map((p) => ({ title: p.title, facts: p.facts, ratio: p.ratio, size: p.size, src: p.room, large: p.large })) : frames.map((ratio) => ({ ratio }));
+---
+<BaseLayout title="Paintings" activeNav="paintings" description="Paintings by Klatsch187, the newest one on the easel, the earlier ones in the gallery.">
+  <PageHead name="Paintings" figure={paintings.length || null} map="paintings">
+    {newest ? (
+      <Fragment>
+        <h2 class="title">{newest.title}</h2>
+        <p class="facts">{newest.facts}</p>
+        {newest.text && <newest.Content />}
+      </Fragment>
+    ) : <p>I have begun to paint. The first one will stand here. When the next one is done, it moves into the gallery below.</p>}
+    <Fragment slot="signs"><Sign href="#gallery" figure={wall.length || null}>Gallery</Sign></Fragment>
+    <Easel slot="figure" blank={!newest}>
+      {newest && (
+        <a class="canvas canvas--easel" href={newest.large} style={`--ratio:${newest.ratio}`} data-painting data-title={newest.title} data-facts={newest.facts}>
+          <Image src={newest.image} alt={newest.alt} widths={[480, 800, 1200, 1600]} sizes="(max-width: 860px) 92vw, 720px" format="webp" quality={86} loading="eager" />
+        </a>
+      )}
+    </Easel>
+  </PageHead>
+
+  <Gallery paintings={hung} newest={newest && { src: newest.room, large: newest.large, ratio: newest.ratio }}>
+    {wall.length === 0 ? (
+      <ul class="wall wrap block instead" aria-hidden="true">{frames.map((ratio) => <li class="frame" style={`--ratio:${ratio}`} />)}</ul>
+    ) : (
+      <section class="wrap block">
+        <div class="block__head">
+          <h2>Without walking</h2>
+          <p class="lead">The earlier paintings, newest first.</p>
+        </div>
+        <ul class="wall">
+          {wall.map((p) => (
+            <li id={p.id} style={`--ratio:${p.ratio}`}>
+              <a class="canvas" href={p.large} data-painting data-title={p.title} data-facts={p.facts}>
+                <Image src={p.image} alt={p.alt} widths={[360, 640, 960, 1280]} sizes="(max-width: 860px) 92vw, 600px" format="webp" quality={86} />
+              </a>
+              <h3>{p.title}</h3>
+              <p class="facts">{p.facts}</p>
+              {p.text && <div class="prose"><p.Content /></div>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </Gallery>
+
+  {import.meta.env.DEV && <p class="wrap block"><span class="dev-note" style="display:block">Only you see this note. Add a painting with <code>npm run add:painting -- photo.jpg "Title"</code>.</span></p>}
+
+  {newest && (
+    <dialog class="viewer" aria-labelledby="viewer-title">
+      <img alt="" />
+      <div class="viewer__bar">
+        <p><strong id="viewer-title"></strong> <span></span></p>
+        {wall.length > 0 && <button type="button" class="btn" data-step="-1">Previous</button>}
+        {wall.length > 0 && <button type="button" class="btn" data-step="1">Next</button>}
+        <button type="button" class="btn btn--go" data-close autofocus>Close</button>
+      </div>
+    </dialog>
+  )}
+</BaseLayout>
+<style>
+  .title { font-size: var(--step-2); }
+  .facts { color: var(--ink-2); font-size: var(--step-0); }
+  .canvas { display: block; }
+  .canvas :global(img) { width: 100%; height: auto; border: 2px solid #000; }
+  /* As large as the easel allows, in width or in height. */
+  .canvas--easel { width: min(96%, calc(var(--h) * 0.71 * var(--ratio))); }
+  /* Rows of equal height: every painting gets width in proportion to its format. */
+  .wall { display: flex; flex-wrap: wrap; gap: clamp(32px, 4vw, 56px) clamp(16px, 2.6vw, 36px); align-items: flex-start; }
+  .wall li { flex: var(--ratio) 1 calc(var(--ratio) * clamp(200px, 24vw, 320px)); max-width: min(100%, calc(var(--ratio) * 480px)); scroll-margin-top: 32px; }
+  .frame { aspect-ratio: var(--ratio); background: var(--paper-2); border: 2px solid var(--ink); }
+  .wall h3 { margin-top: 14px; font-size: var(--step-1); }
+  .prose { display: grid; gap: 10px; margin-top: 8px; max-width: 52ch; }
+
+  .viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--paper); color: var(--ink); }
+  .viewer[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+  .viewer img { width: 100%; height: 100%; padding: clamp(12px, 2vw, 28px); object-fit: contain; }
+  .viewer__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px var(--gap); border-top: 2px solid var(--ink); }
+  .viewer__bar p { flex: 1 1 260px; line-height: 1.35; }
+  .viewer__bar span { color: var(--ink-2); }
+</style>
+<script>
+  // Without JavaScript the links open the large picture itself.
+  const viewer = document.querySelector('.viewer');
+  const links = [...document.querySelectorAll('[data-painting]')];
+  let current = 0;
+  function show(i) {
+    current = (i + links.length) % links.length;
+    const link = links[current], img = viewer.querySelector('img');
+    img.src = link.href;
+    img.alt = link.querySelector('img').alt;
+    viewer.querySelector('strong').textContent = link.dataset.title;
+    viewer.querySelector('span').textContent = link.dataset.facts;
+  }
+  links.forEach((link, i) => link.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    show(i);
+    viewer.showModal();
+  }));
+  viewer?.addEventListener('click', (e) => {
+    const button = e.target.closest('button');
+    if (button?.dataset.step) show(current + Number(button.dataset.step));
+    else if (button) viewer.close();
+  });
+  viewer?.addEventListener('keydown', (e) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (step && links.length > 1) show(current + step);
+  });
+</script>

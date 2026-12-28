@@ -73,4 +73,22 @@ const trips = defineCollection({
     }),
 });
 
-export const collections = { reviews, projects, trips };
+const paintings = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/paintings' }),
+  schema: ({ image }) =>
+    z.object({
+      title: z.string(),
+      // The day it was finished, year first. The newest one stands on the easel; the page shows month and year.
+      date: z.coerce.date(),
+      image: image(),
+      // What the painting shows, for people who can't see it.
+      alt: z.string(),
+      // Optional, e.g. "Acrylic on canvas".
+      medium: z.string().optional(),
+      // Optional width and height in centimetres, e.g. [40, 50].
+      size: z.tuple([z.number().positive(), z.number().positive()]).optional(),
+      draft: z.boolean().default(false),
+    }),
+});
+
+export const collections = { reviews, projects, trips, paintings };

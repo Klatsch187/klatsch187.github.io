@@ -1,0 +1,25 @@
+---
+/** A painter's easel. The slot stands on its shelf, whatever its format; `blank` puts an empty canvas there. */
+const { blank = false } = Astro.props;
+---
+<div class="easel">
+  <svg viewBox="0 0 400 600" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M200 70 200 560" class="wood wood--back" />
+    <path d="M186 20 70 592M214 20 330 592" class="wood" />
+    <path d="M118 500H282" class="wood wood--thin" />
+  </svg>
+  <div class="easel__stand">
+    {blank ? <div class="blank" role="img" aria-label="A blank canvas on an easel"></div> : <slot />}
+  </div>
+  <div class="easel__shelf"></div>
+</div>
+<style>
+  .easel { --wood: #b98a55; --wood-back: #8d6538; --h: clamp(420px, 62vh, 640px); position: relative; height: var(--h); width: 100%; display: grid; justify-items: center; }
+  svg { position: absolute; top: 0; height: 100%; width: calc(var(--h) * 0.66); max-width: 100%; }
+  .wood { fill: none; stroke-width: 16; vector-effect: non-scaling-stroke; stroke: var(--wood); }
+  .wood--back { stroke: var(--wood-back); } .wood--thin { stroke-width: 11; }
+  .easel__stand { position: absolute; inset: 5% 0 24%; display: grid; place-items: end center; }
+  .easel__shelf { position: absolute; top: 76%; width: min(calc(var(--h) * 0.6), 92%); height: 16px; background: var(--wood); border: 2px solid #000; }
+  .blank { height: 84%; aspect-ratio: 4 / 5; background: #fbfaf5; border: 2px solid #000; }
+  @media (max-width: 860px) { .easel { --h: clamp(380px, 112vw, 560px); } }
+</style>

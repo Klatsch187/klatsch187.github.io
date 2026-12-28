@@ -13,6 +13,7 @@ export async function sections() {
     { id: 'games', label: 'Games', href: withBase('/games/') },
     // Appears by itself as soon as one review is published.
     ...(reviews.length ? [{ id: 'reviews', label: 'Reviews', href: withBase('/reviews/') }] : []),
+    { id: 'paintings', label: 'Paintings', short: 'Art', href: withBase('/paintings/') },
     { id: 'about', label: 'About', href: withBase('/about/') },
   ];
 }
