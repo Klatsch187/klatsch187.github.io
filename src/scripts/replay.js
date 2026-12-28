@@ -12,7 +12,8 @@ const niceStep = (span, count) => {
   const raw = span / count, power = 10 ** Math.floor(Math.log10(raw));
   return [1, 2, 5, 10].map((m) => m * power).find((s) => s >= raw);
 };
-const shade = (k) => `color-mix(in oklab, var(--hr-low), var(--hr-high) ${Math.round((k / (SHADES - 1)) * 100)}%)`;
+/** The last group is for seconds without a heart rate. */
+const shade = (k) => (k === SHADES ? 'var(--hr-none)' : `color-mix(in oklab, var(--hr-low), var(--hr-high) ${Math.round((k / (SHADES - 1)) * 100)}%)`);
 
 export function createReplay(board) {
   const $ = (name) => board.querySelector(`[data-${name}]`);
@@ -83,10 +84,10 @@ export function createReplay(board) {
     const { t, watt, hr } = w.trace;
     const end = t.at(-1), high = Math.max(...watt), step = niceStep(high, 4), top = high * 1.12;
     const [h0, h1] = span(hr);
-    const groups = Array.from({ length: SHADES }, () => '');
+    const groups = Array.from({ length: SHADES + 1 }, () => '');
     watt.forEach((p, i) => {
       const x0 = ((t[i - 1] ?? 0) / end) * W, x1 = Math.min(W, (t[i] / end) * W + 0.5);
-      groups[bucket(((hr[i] ?? h0) - h0) / (h1 - h0 || 1))] += `M${x0.toFixed(2)} ${H}V${(H - (p / top) * H).toFixed(1)}H${x1.toFixed(2)}V${H}Z`;
+      groups[hr[i] === null ? SHADES : bucket((hr[i] - h0) / (h1 - h0 || 1))] += `M${x0.toFixed(2)} ${H}V${(H - (p / top) * H).toFixed(1)}H${x1.toFixed(2)}V${H}Z`;
     });
     return {
       groups, hr: [h0, h1], yTicks: range(step, top, step).map((p) => [1 - p / top, `${p} W`]),
@@ -196,8 +197,9 @@ export function createReplay(board) {
   function open(id) {
     pause();
     w = list.find((x) => x.id === id);
-    // Open half-way along, so the picture already shows what it does.
-    time = w.trace.t.at(-1) * 0.42;
+    // Open half-way along, so the picture already shows what it does, and where there is a heart rate.
+    const { t, hr } = w.trace, middle = t.at(-1) * 0.42;
+    time = t.find((s, i) => s >= middle && hr[i] !== null) ?? middle;
     build();
   }
 

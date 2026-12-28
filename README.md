@@ -196,8 +196,12 @@ through. Names I typed in are replaced by the sport. The distance of a trainer r
 stays out because Derny calculates it from my weight, and the finish time is
 rounded to 5 minutes for the same reason.
 
-The finish time is calculated in `scripts/derny-race.mjs`, a copy of the maths in
-Derny. If it changes there, change it here.
+The watch sometimes counts pedal strokes instead of heartbeats. The log keeps that,
+the website leaves it out and shows it in grey.
+
+The finish time is calculated in `scripts/derny-race.mjs`, and `scripts/derny-heart.mjs`
+finds heart rate that can't be right. Both are copies of the maths in Derny. If it
+changes there, change it here.
 
 ## How the homepage works
 

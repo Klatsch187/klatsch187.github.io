@@ -15,6 +15,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { mondayOf, isoDate } from '../src/lib/training-dates.js';
+import { believable } from './derny-heart.mjs';
 import { fadeFrom, ironman } from './derny-race.mjs';
 
 const WEEKS = 12; // shown at most
@@ -51,14 +52,14 @@ const mean = (list) => {
   return real.length ? Math.round(real.reduce((a, b) => a + b, 0) / real.length) : null;
 };
 
-function trace({ power, heart }) {
+function trace(power, heart) {
   const step = Math.max(1, Math.ceil(power.length / POINTS));
   const out = { t: [], watt: [], hr: [] };
   for (let i = 0; i < power.length; i += step) {
     const end = Math.min(power.length, i + step);
     out.t.push(end);
     out.watt.push(mean(power.slice(i, end)) ?? 0);
-    out.hr.push(mean((heart ?? []).slice(i, end)) || null);
+    out.hr.push(mean(heart.slice(i, end)) || null);
   }
   return out;
 }
@@ -103,6 +104,10 @@ export function pick(log, now = Date.now()) {
     .map((s) => ({ date: s.date, sport: s.sport, name: nameOf(s.name, s.sport), minutes: Math.round(s.minutes), load: Math.round(s.load), done: isDone(s) }));
 
   const newest = rides.findLast(({ ride, data }) => ride.summary.seconds >= SHORTEST && data?.streams?.power?.length);
+  // The log keeps every heart rate that was recorded, also what can't be right.
+  const { power = [], heart: recorded = [], cadence = [] } = newest?.data.streams ?? {};
+  const { heart } = believable({ power, heart: recorded, cadence }, newest?.ride.pauses);
+  const beats = heart.filter((h) => h);
   const ride = newest && {
     id: `trainer-${newest.day}`,
     name: nameOf(newest.ride.name, 'bike'),
@@ -110,9 +115,9 @@ export function pick(log, now = Date.now()) {
     seconds: Math.round(newest.ride.summary.seconds),
     load: Math.round(newest.ride.summary.load),
     avgWatt: Math.round(newest.ride.summary.power),
-    avgHr: newest.ride.summary.heart ? Math.round(newest.ride.summary.heart) : null,
-    maxHr: newest.ride.summary.maxHeart ? Math.round(newest.ride.summary.maxHeart) : null,
-    trace: trace(newest.data.streams),
+    avgHr: mean(beats),
+    maxHr: beats.length ? beats.reduce((a, b) => Math.max(a, b)) : null,
+    trace: trace(power, heart),
   };
 
   // What counts for endurance: the last four weeks, or what was said when the plan was made.

@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { check, pick, readLog, README } from '../scripts/derny.mjs';
+import { believable } from '../scripts/derny-heart.mjs';
 import { fadeFrom, ironman } from '../scripts/derny-race.mjs';
 
 const NOW = Date.parse('2026-12-30T11:00:00Z');
@@ -107,6 +108,28 @@ test('the numbers are the right ones', () => {
   assert.equal(out.ride.trace.t.length, 300);
   assert.equal(out.ride.trace.t.at(-1), 3600);
   assert.deepEqual([out.ride.trace.watt[5], out.ride.trace.hr[5]], [171, 149]);
+});
+
+test('a heart rate that is the cadence stays out, and good ones stay in', () => {
+  const lazy = log();
+  const { ride, data } = lazy.rides[1];
+  // Ten minutes each at 120 and 200 W. The heart follows with a delay, from 120 to 160 bpm.
+  let bpm = 100;
+  data.streams.power = Array.from({ length: 3600 }, (_, i) => (Math.floor(i / 600) % 2 ? 200 : 120));
+  data.streams.heart = data.streams.power.map((w) => Math.round((bpm += (w / 2 + 60 - bpm) / 45)));
+  assert.equal(believable(data.streams, ride.pauses).lost, 0);
+  const right = pick(lazy, NOW).ride;
+  assert.ok(right.trace.hr.every((h) => h !== null));
+  data.streams.heart.fill(93, 2000, 2400);
+  ride.summary.heart = 111;
+  const out = pick(lazy, NOW).ride;
+  const inside = out.trace.hr.filter((_, i) => out.trace.t[i] > 2010 && out.trace.t[i] <= 2400);
+  assert.ok(inside.length > 30 && inside.every((h) => h === null));
+  assert.ok(out.trace.hr.filter((h) => h === null).length <= inside.length + 5);
+  assert.ok(Math.abs(out.avgHr - right.avgHr) < 5, `${out.avgHr} bpm instead of ${right.avgHr}`);
+  assert.equal(out.maxHr, right.maxHr);
+  data.streams.heart = Array(3600).fill(null);
+  assert.deepEqual([pick(lazy, NOW).ride.avgHr, pick(lazy, NOW).ride.maxHr], [null, null]);
 });
 
 test('the finish time is the one Derny shows, to 5 minutes, and missing without a run and a swim', () => {

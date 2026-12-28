@@ -24,6 +24,9 @@ const x = (iso) => ((Date.parse(iso) - from) / length) * 1000;
 const y = (watt) => 200 - ((watt - low) / (high - low)) * 200;
 const steps = ftp.map((f, i) => (i ? `H${x(f.date).toFixed(1)}V${y(f.watt).toFixed(1)}` : `M0 ${y(f.watt).toFixed(1)}`)).join('') + 'H1000';
 const change = now && now.watt - first.watt;
+/** Whether a minute or more of the ride has no heart rate, although the rest has one. */
+const none = ride?.trace.hr.filter((h) => h === null).length;
+const gaps = ride?.avgHr && (none / ride.trace.hr.length) * ride.seconds >= 60;
 ---
 {updated && (
   <section class="wrap block" id="now">
@@ -99,6 +102,7 @@ const change = now && now.watt - first.watt;
         <h3>My latest ride on the trainer</h3>
         <p>{ride.name}, {day(ride.date)}. {clock(ride.seconds)} at {ride.avgWatt} W on average{ride.avgHr && ` and ${ride.avgHr} bpm`}, load {ride.load}.</p>
         <div class="ride"><ReplayBoard id={ride.id} trainer /></div>
+        {gaps && <p class="note">Grey: no heart rate. The watch sometimes counts my pedal strokes instead.</p>}
       </div>
     )}
   </section>

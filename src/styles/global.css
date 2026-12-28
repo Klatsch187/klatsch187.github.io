@@ -37,9 +37,10 @@
   --bike: #ffc800;
   --run: #d8232a;
   --strength: #3f7d4e;
-  /* heart rate, low to high */
+  /* heart rate, low to high, and where there is none */
   --hr-low: #f7cfc8;
   --hr-high: #a50f16;
+  --hr-none: #b6c0bc;
 
   --font: 'Hind', 'Segoe UI', system-ui, sans-serif;
   --step--1: 0.9rem;
@@ -76,6 +77,7 @@
   --strength: #4f9a62;
   --hr-low: #6b2f3a;
   --hr-high: #ff8a7a;
+  --hr-none: #4d6875;
   color-scheme: dark;
 }
 
