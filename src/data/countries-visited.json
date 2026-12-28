@@ -18,7 +18,7 @@
     {"code": "GBR", "name": "Scotland", "centre": {"lat": 56.8, "lng": -4.2}, "visits": [{"year": 2024, "what": "All of it", "when": "2 to 13 September"}], "places": [{"name": "Edinburgh", "lat": 55.95, "lng": -3.19}, {"name": "Glasgow", "lat": 55.86, "lng": -4.25}, {"name": "Inverness", "lat": 57.48, "lng": -4.22}, {"name": "Skye", "lat": 57.36, "lng": -6.26}]},
     {"code": "NLD", "name": "Netherlands", "visits": [{"year": 2023, "what": "Amsterdam", "when": "In spring"}, {"year": 2024, "what": "Amsterdam again", "when": "In February, to start the ride to Brussels"}], "places": [{"name": "Amsterdam", "lat": 52.37, "lng": 4.9}]},
     {"code": "BEL", "name": "Belgium", "visits": [{"year": 2024, "what": "Brussels by bike", "when": "In February, 230 km from Amsterdam"}], "places": [{"name": "Brussels", "lat": 50.85, "lng": 4.35}]},
-    {"code": "GRC", "name": "Greece", "note": "Athens, for a marathon", "visits": [], "places": [{"name": "Athens", "lat": 37.98, "lng": 23.73}]},
+    {"code": "GRC", "name": "Greece", "visits": [{"year": 2026, "what": "Athens, for a marathon"}], "places": [{"name": "Athens", "lat": 37.98, "lng": 23.73}]},
     {"code": "TUR", "name": "Türkiye", "visits": [{"year": 2015, "what": "All-inclusive"}]},
     {"code": "ROU", "name": "Romania", "note": "Passed through by car, train and bus", "visits": []},
     {"code": "SVN", "name": "Slovenia", "note": "Passed through by car, train and bus", "visits": []},
