@@ -1,5 +1,5 @@
 {
-  "_README": "User-owned Ironman settings that the watch data can't provide. Edit freely. Both scripts/generate-ironman.mjs (placeholder) and scripts/import-coros.mjs (real COROS .FIT data) read this and embed it into src/data/ironman-training.json, which the chart reads. KEY KNOBS: `race.start` is the exact start with time zone for the countdown (06:50 is what Switzerland Tourism lists; remove it to show days only). `goalFinish` is the target time (the sub-12 line). `raceDistanceKm` are the leg distances (defaults = full Ironman). `model.paceFactors` convert TRAINING pace into RACE pace per discipline (>1 = slower in the race; run ~1.15 accounts for the off-the-bike fade). `model.transitionMinutes` is T1+T2 combined. `model.paceWindowWeeks` is how many recent weeks define your 'current' pace. These are a transparent heuristic — calibrate them once real data flows.",
+  "_README": "User-owned Ironman settings that the watch data can't provide. Edit freely. Both scripts/generate-ironman.mjs (placeholder) and scripts/import-coros.mjs (real COROS .FIT data) read this and embed it into src/data/ironman-training.json, which the chart reads. KEY KNOBS: `race.start` is the exact start with time zone for the countdown (06:50 is what Switzerland Tourism lists; remove it to show days only). `goalFinish` is the target time (the sub-12 line). `raceDistanceKm` are the leg distances (defaults = full Ironman). `bests` holds something real over at least the full distance of a leg, shown under its slider: with `time` for a race, or with a free `text`. `model.paceFactors` convert TRAINING pace into RACE pace per discipline (>1 = slower in the race; run ~1.15 accounts for the off-the-bike fade). `model.transitionMinutes` is T1+T2 combined. `model.paceWindowWeeks` is how many recent weeks define your 'current' pace. These are a transparent heuristic — calibrate them once real data flows.",
   "athlete": "Klatsch187",
   "race": {
     "name": "IRONMAN Switzerland Thun",
@@ -14,6 +14,10 @@
     "swim": 3.86,
     "bike": 180.0,
     "run": 42.2
+  },
+  "bests": {
+    "bike": { "what": "Amsterdam to Brussels, February 2024", "text": "230 km. The first 180 took 12 h 15 min, breaks included." },
+    "run": { "what": "Zurich Marathon, April 2025", "time": "4:29:00" }
   },
   "targets": {
     "peakWeeklyHours": 14,

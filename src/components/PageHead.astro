@@ -1,33 +1,50 @@
 ---
-/** Page masthead: a signpost standing on a contour map. Signs go in the slot "signs". */
+/**
+ * Page masthead: a signpost standing on a contour map. Signs go in the slot
+ * "signs", a terrain model or picture in the slot "figure".
+ */
 import { withBase } from '../lib/paths.js';
 import Sign from './Sign.astro';
 const { name, figure, map = 'about' } = Astro.props;
+const scene = Astro.slots.has('figure');
 ---
-<header class="head" style={`--map: url("${withBase(`/contours/${map}.svg`)}")`}>
+<header class:list={['head', scene && 'head--scene']} style={`--map: url("${withBase(`/contours/${map}.svg`)}")`}>
   <div class="wrap head__in">
-    <div class="post">
-      <div class="plate"><h1 class="plate__name">{name}</h1>{figure && <span class="plate__fig" set:html={figure} />}</div>
-      <div class="signs">
-        <slot name="signs" />
-        <Sign href={withBase('/')} back>Back to the trail</Sign>
+    <div class="head__left">
+      <div class="post">
+        <div class="plate"><h1 class="plate__name">{name}</h1>{figure && <span class="plate__fig" set:html={figure} />}</div>
+        <div class="signs">
+          <slot name="signs" />
+          <Sign href={withBase('/')} back>Back to the trail</Sign>
+        </div>
       </div>
+      <div class="head__text"><slot /></div>
     </div>
-    <div class="head__text"><slot /></div>
+    {scene && <div class="head__figure"><slot name="figure" /></div>}
   </div>
 </header>
 <style>
   .head { position: relative; overflow: hidden; background: var(--meadow); }
   .head::before { content: ''; position: absolute; inset: 0; background: var(--contour); -webkit-mask: var(--map) center / cover; mask: var(--map) center / cover; }
   .head__in { position: relative; display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 32px clamp(32px, 6vw, 96px); align-items: end; padding-block: clamp(48px, 7vw, 96px) 44px; }
+  .head__left { display: contents; }
   .post { width: 100%; --pole-below: 60px; }
   .post::before { background: var(--pole); }
   .plate__name { font-size: clamp(2.3rem, 1.7rem + 2.6vw, 3.9rem); }
   .plate__fig { font-size: var(--step-1); }
   .head__text { position: relative; display: grid; gap: 12px; justify-self: start; padding: 20px 24px 16px; background: var(--paper); font-size: var(--step-1); line-height: 1.5; max-width: 34rem; }
   .head__text:empty { display: none; }
+
+  .head--scene .head__in { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 32px clamp(20px, 2.5vw, 44px); align-items: stretch; padding-block: clamp(36px, 4vw, 60px) clamp(28px, 3vw, 44px); }
+  .head--scene .head__left { display: grid; gap: 22px; align-content: center; }
+  .head--scene .plate__name { font-size: clamp(2.1rem, 1.5rem + 1.9vw, 3.1rem); }
+  .head--scene .head__text { justify-self: stretch; font-size: 1.15rem; }
+  .head__figure { display: grid; min-height: min(68vh, 700px); margin-right: calc(-0.5 * var(--gap)); }
+  @media (max-width: 1100px) { .head--scene .head__in { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); } }
   @media (max-width: 860px) {
-    .head__in { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+    .head__in, .head--scene .head__in { grid-template-columns: minmax(0, 1fr); gap: 18px; }
     .head__text { padding: 16px 18px 12px; }
+    .head--scene .head__left { gap: 18px; }
+    .head__figure { min-height: 0; margin-right: 0; }
   }
 </style>

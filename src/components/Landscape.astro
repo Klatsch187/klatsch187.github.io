@@ -76,7 +76,7 @@ const area = 'M0 100 ' + trail.map((p, i) => `L${((i / (trail.length - 1)) * 100
   .hike__stops { position: relative; margin-top: -100vh; margin-top: -100svh; pointer-events: none; }
   .hike__stops :global(.post) { pointer-events: auto; }
 
-  .hud { position: sticky; bottom: 0; z-index: 3; margin-top: -76px; display: grid; grid-template-columns: auto 1fr; align-items: stretch; height: 76px; background: color-mix(in srgb, var(--paper) 99%, transparent); /* 99%: see Nav.astro */ }
+  .hud { position: sticky; bottom: 0; z-index: 3; margin-top: -76px; display: grid; grid-template-columns: auto 1fr; align-items: stretch; height: 76px; background: color-mix(in srgb, var(--paper) 99.6%, transparent); /* 99.6%: see Nav.astro */ }
   .hud[hidden] { display: none; }
   dl { display: flex; align-items: center; gap: clamp(16px, 2.2vw, 34px); padding: 6px clamp(16px, 2.4vw, 32px) 0 var(--gap); font-variant-numeric: tabular-nums; }
   dl div { display: flex; flex-direction: row-reverse; align-items: baseline; justify-content: flex-end; gap: 5px; }
@@ -96,10 +96,12 @@ const area = 'M0 100 ' + trail.map((p, i) => `L${((i / (trail.length - 1)) * 100
     dd { font-size: 1.2rem; }
     .hud__profile { height: 38px; border-left: 0; }
   }
+  @media (max-width: 350px) { dl { gap: 6px; } dd { font-size: 1.08rem; } dt { white-space: nowrap; font-size: 0.8rem; } .hud__hr dd::before { margin-right: 5px; } }
 </style>
 
 <script>
   import { heroRun, clock } from '../lib/workouts.js';
+  import { withBase } from '../lib/paths.js';
 
   const hike = document.querySelector('[data-hike]');
   const canvas = hike?.querySelector('canvas');
@@ -108,6 +110,7 @@ const area = 'M0 100 ' + trail.map((p, i) => `L${((i / (trail.length - 1)) * 100
     at: Number(el.dataset.stop),
     side: el.dataset.side,
     label: el.dataset.label,
+    post: el.dataset.post,
     href: el.dataset.href,
   }));
 
@@ -118,6 +121,7 @@ const area = 'M0 100 ' + trail.map((p, i) => `L${((i / (trail.length - 1)) * 100
     const trace = heroRun.trace;
     const land = createLandscape(canvas, trace, stops.filter((s) => s.label), {
       theme: document.documentElement.dataset.theme,
+      models: withBase('/models/props.glb'),
     });
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 

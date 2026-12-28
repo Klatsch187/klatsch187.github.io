@@ -1,0 +1,35 @@
+{
+  "_README": "Side quests on the About page. Move one from `open` to `done` when it is; the counters and the drawing machine follow. Keep them under 34 characters or the board has to squeeze.",
+  "done": [
+    "Get a poncho and go to Kyrgyzstan",
+    "Muscle-up",
+    "Boxing course",
+    "Repair the motorbike",
+    "Read twelve books in a year",
+    "Run the SOLA relay",
+    "Driving licence",
+    "Build a website"
+  ],
+  "open": [
+    "Backflip",
+    "Handstand",
+    "Front lever",
+    "Planche",
+    "24-hour march",
+    "Private pilot licence",
+    "Boat licence",
+    "Fishing licence",
+    "Learn Korean",
+    "Learn Morse code",
+    "Learn the piano",
+    "Learn a card trick",
+    "Dance a kazachok",
+    "Train as a butler",
+    "Wine course",
+    "Become a coffee sommelier",
+    "Build a garden cinema",
+    "Camp in the Dolomites",
+    "Make a proper tiramisu",
+    "Find every plot hole in The Name of the Wind"
+  ]
+}

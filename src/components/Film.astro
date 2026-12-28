@@ -1,0 +1,57 @@
+---
+/**
+ * A film from YouTube, see `videos` in src/content/trips. The page itself holds
+ * a still picture and a plain link: nothing is loaded from YouTube before
+ * somebody presses play. The slot holds what the caption says.
+ */
+import { Image } from 'astro:assets';
+import { filmLength, isTall, youtubeId } from '../lib/youtube.js';
+import { outline } from '../lib/outline.js';
+const { film, num } = Astro.props;
+const id = youtubeId(film.url), length = filmLength(film.length);
+// Without a still picture, the outline of the country stands in.
+const shape = film.still ? null : outline(num);
+---
+<figure class:list={['film', isTall(film.url) && 'film--tall']}>
+  <a class="film__screen" href={`https://www.youtube.com/watch?v=${id}`} data-film={id} data-title={film.title}>
+    {film.still && <Image src={film.still} alt="" widths={[480, 800, 1280]} sizes="(max-width: 860px) 92vw, 640px" format="webp" />}
+    {shape && <svg viewBox={shape.box.join(' ')} aria-hidden="true"><path d={shape.path} /></svg>}
+    <span class="sign film__play"><span>Play the film</span>{length && <span class="sign__fig">{length}</span>}</span>
+    <span class="visually-hidden">{film.title}</span>
+  </a>
+  <figcaption><slot /></figcaption>
+</figure>
+<style>
+  .film { display: grid; gap: 10px; align-content: start; }
+  .film--tall { max-width: 340px; }
+  .film__screen, .film :global(iframe) { width: 100%; aspect-ratio: 16 / 9; border: 0; background: #000; }
+  .film--tall .film__screen, .film--tall :global(iframe) { aspect-ratio: 9 / 16; }
+  .film__screen { position: relative; display: block; overflow: hidden; }
+  .film__screen :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .film__screen:has(svg) { background: var(--meadow); }
+  .film__screen svg { width: 100%; height: 100%; padding: 7%; }
+  .film__screen path { fill: #fff; stroke: #000; stroke-width: 2; vector-effect: non-scaling-stroke; }
+  /* The arrow of a trail sign and the triangle on a play button point the same way. */
+  .film__play { position: absolute; left: 0; bottom: clamp(14px, 6%, 32px); width: auto; gap: 26px; }
+  .film__screen:hover .film__play { transform: translateX(8px); }
+  figcaption { max-width: 62ch; }
+</style>
+<script>
+  /** Swaps the picture for the player. One film at a time: starting another puts the picture back. */
+  let playing = null;
+  for (const link of document.querySelectorAll('[data-film]')) {
+    link.addEventListener('click', (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; // a new tab is a new tab
+      event.preventDefault();
+      if (playing) playing.frame.replaceWith(playing.link);
+      const frame = document.createElement('iframe');
+      frame.src = `https://www.youtube-nocookie.com/embed/${link.dataset.film}?autoplay=1&rel=0&playsinline=1`;
+      frame.title = link.dataset.title;
+      frame.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+      frame.referrerPolicy = 'strict-origin-when-cross-origin'; // the player refuses to start without it
+      link.replaceWith(frame);
+      playing = { link, frame };
+      frame.focus();
+    });
+  }
+</script>

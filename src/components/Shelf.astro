@@ -1,0 +1,58 @@
+---
+/** Books I finished, as spines on a shelf. The colour is the rating. Data: src/data/shelf.json */
+import shelf from '../data/shelf.json';
+
+/** A little different for every book, but always the same for one. */
+const wobble = (text) => { let h = 7; for (const c of text) h = (h * 31 + c.codePointAt(0)) % 9973; return h / 9973; };
+const books = shelf.books.map((b) => ({
+  ...b,
+  tall: Math.round(212 + wobble(b.title) * 46 + Math.min(14, b.title.length * 0.4)),
+  wide: Math.round((b.title.length > 26 ? 58 : 36) + wobble(b.by) * 14),
+  said: b.rating ? `${b.rating} out of 5${b.top ? ', life-changing' : ''}` : 'not rated',
+}));
+---
+<ul class="shelf">
+  {books.map((b) => {
+    const Tag = b.review ? 'a' : 'div';
+    return (
+      <li>
+        <Tag href={b.review && `#${b.review}`} class:list={['book', `book--${b.rating ?? 0}`, b.top && 'book--top']} style={`height:${b.tall}px;width:${b.wide}px`} title={`${b.title}, ${b.by}`}>
+          <span class="book__title">{b.title}</span>
+          <span class="visually-hidden">{b.by}, {b.said}</span>
+          <span class="book__marks" aria-hidden="true">{Array.from({ length: b.rating ?? 0 }, () => <i />)}</span>
+        </Tag>
+      </li>
+    );
+  })}
+</ul>
+<ul class="legend" aria-hidden="true">
+  <li><i class="book--5 book--top"></i>Life-changing</li><li><i class="book--5"></i>Five out of five</li><li><i class="book--4"></i>Four</li><li><i class="book--3"></i>Three</li><li><i class="book--2"></i>Two</li><li><i class="book--0"></i>Not rated</li><li><i class="mark"></i>Has a review</li>
+</ul>
+<style>
+  /* Every row is 300px: up to 276 for the books, then the board they stand on. */
+  .shelf {
+    --row: 304px;
+    display: flex; flex-wrap: wrap; column-gap: 4px; padding-inline: 14px;
+    background: repeating-linear-gradient(transparent 0 calc(var(--row) - 16px), var(--pole) 0 calc(var(--row) - 4px), color-mix(in srgb, var(--pole) 60%, #000) 0 var(--row));
+  }
+  .shelf li { display: flex; align-items: flex-end; height: var(--row); padding-bottom: 16px; }
+  .book {
+    position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; writing-mode: vertical-rl;
+    padding: 14px 2px 12px 4px; border: 2px solid #000; color: #000; text-decoration: none; transition: translate 260ms var(--ease);
+  }
+  a.book:hover, a.book:focus-visible { translate: 0 -12px; }
+  /* A bookmark: there is a review. */
+  a.book::before { content: ''; position: absolute; right: 8px; bottom: calc(100% + 2px); width: 11px; height: 17px; background: var(--red); clip-path: polygon(0 100%, 100% 100%, 100% 0, 50% 34%, 0 0); }
+  .book__title { max-height: 100%; overflow: hidden; font-size: 1.02rem; font-weight: 700; line-height: 1.12; text-wrap: balance; }
+  .book__marks { flex: none; display: flex; gap: 5px; }
+  .book__marks i { width: 8px; height: 8px; background: #000; rotate: 45deg; }
+  .book--5 { background: #ffc800; } .book--4 { background: #fff; } .book--3 { background: #b9dcec; } .book--2 { background: #aab3b0; } .book--0 { background: #e9ece6; border-style: dashed; }
+  .book--top { background: linear-gradient(#fff 0 8px, #d8232a 0 17px, #fff 0 25px, #ffc800 0); }
+  .book.book--top { padding-top: 36px; }
+  @media (max-width: 560px) { .shelf { column-gap: 3px; padding-inline: 6px; } }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 24px; margin-top: 20px; }
+  .legend li { display: flex; align-items: center; gap: 9px; }
+  .legend i { width: 15px; height: 20px; margin-top: -4px; border: 2px solid #000; }
+  .legend .mark { width: 11px; border: 0; background: var(--red); clip-path: polygon(0 100%, 100% 100%, 100% 0, 50% 30%, 0 0); }
+  .legend .book--top { background: linear-gradient(#fff 0 3px, #d8232a 0 6px, #fff 0 9px, #ffc800 0); }
+</style>

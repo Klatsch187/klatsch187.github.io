@@ -7,7 +7,7 @@ export const published = async (name) => getCollection(name, ({ data }) => !data
 export async function sections() {
   const reviews = await published('reviews');
   return [
-    { id: 'training', label: 'Road to Thun', href: withBase('/training/') },
+    { id: 'training', label: 'Road to Thun', short: 'Thun', href: withBase('/training/') },
     { id: 'travel', label: 'Trips', href: withBase('/travel/') },
     { id: 'projects', label: 'Projects', href: withBase('/projects/') },
     { id: 'games', label: 'Games', href: withBase('/games/') },

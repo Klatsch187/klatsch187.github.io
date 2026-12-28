@@ -1,0 +1,26 @@
+{
+  "_README": "Studies and work on the About page, newest first. `from` stands in the big column; `text` is one or two sentences. `project` links to an entry in src/content/projects.",
+  "motto": "Understand the model, design the interface.",
+  "columns": [
+    {
+      "title": "Studies",
+      "entries": [
+        { "from": 2026, "title": "Master in computer science", "place": "ETH Zurich", "text": "Machine learning and data management. Still at it." },
+        { "from": 2022, "to": 2025, "title": "Bachelor in computer science", "place": "ETH Zurich", "text": "The thesis compares UN documents across six languages and was graded 6.0.", "project": "un-documents" },
+        { "from": 2018, "to": 2022, "title": "Matura", "place": "Rämibühl, Zurich", "text": "Maths and science." }
+      ]
+    },
+    {
+      "title": "Work",
+      "entries": [
+        { "from": 2026, "title": "Scout", "place": "Swiss Army", "text": "Recruit school, January to May." },
+        { "from": 2024, "to": 2025, "title": "Frontend developer", "place": "IVIA Lab, ETH Zurich", "text": "Design and frontend of MatchMinds, one of the lab's web platforms, in React and Next.js." },
+        { "from": 2024, "to": 2025, "title": "Data engineer", "place": "S2S Ventures", "text": "Python pipelines and crawlers that collect data on start-ups." },
+        { "from": 2021, "to": 2025, "title": "Sales at trade fairs", "text": "Insect screens." },
+        { "from": 2019, "to": 2023, "title": "Warehouse", "text": "School and office supplies." }
+      ]
+    }
+  ],
+  "tools": ["Python", "PyTorch", "SQL", "TypeScript", "React", "Next.js", "D3", "Java", "C++", "Docker"],
+  "languages": ["German", "English"]
+}

@@ -1,10 +1,16 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Film from '../../components/Film.astro';
 import PageHead from '../../components/PageHead.astro';
 import Sign from '../../components/Sign.astro';
 import { countries, describe, home, spaced, trips, unknownCodes } from '../../lib/countries.js';
+import { published } from '../../lib/site.js';
 
 const sorted = [...countries].sort((a, b) => b.km - a.km);
+// Every film from the trip stories, newest first.
+const films = (await published('trips'))
+  .sort((a, b) => (b.data.year ?? 0) - (a.data.year ?? 0))
+  .flatMap(({ data }) => data.videos.map((film) => ({ film, year: data.year, country: countries.find((c) => c.code === data.country) })));
 // Bigger countries need less zoom.
 const zoomFor = (area) => Math.max(1, Math.min(5, 5.4 - Math.log10(area) * 0.68));
 const payload = {
@@ -41,12 +47,25 @@ const payload = {
       {unknownCodes.length > 0 && <p class="dev-note">Unknown country code in countries-visited.json: {unknownCodes.join(', ')}</p>}
     </div>
   </section>
+  {films.length > 0 && (
+    <section class="wrap block films" id="films">
+      <h2>On film</h2>
+      <div class="films__grid">
+        {films.map(({ film, year, country }) => (
+          <Film film={film} num={country.num}>
+            <strong>{film.title}.</strong> <a href={country.href}>{country.name}{year && `, ${year}`}</a>
+          </Film>
+        ))}
+      </div>
+      <p class="note">The films load from YouTube when you press play.</p>
+    </section>
+  )}
   <noscript><style>.trips__stage { display: none !important; }</style></noscript>
   <script type="application/json" id="trips-data" set:html={JSON.stringify(payload).replace(/</g, '\\u003c')} />
 </BaseLayout>
 
 <style>
-  .trips { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); gap: clamp(32px, 5vw, 80px); padding-block: clamp(40px, 5vw, 72px) clamp(64px, 8vw, 112px); }
+  .trips { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 1.12fr); gap: clamp(32px, 5vw, 80px); padding-block: clamp(40px, 5vw, 72px) clamp(64px, 8vw, 112px); }
   .trips__stage { position: sticky; top: 84px; align-self: start; display: grid; gap: 20px; justify-items: center; }
   canvas { width: min(100%, calc(100svh - 410px)); min-width: min(100%, 340px); aspect-ratio: 1; cursor: grab; touch-action: pan-y; }
   canvas:active { cursor: grabbing; }
@@ -57,6 +76,9 @@ const payload = {
   .trips__row { display: flex; flex-wrap: wrap; gap: 10px; }
   .trips__list { display: grid; gap: 14px; align-content: start; }
   .trips__list h2 { font-size: var(--step-2); }
+  .trips__list .signs { grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); }
+  .films { display: grid; gap: 28px; padding-top: 0; }
+  .films__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 32px clamp(24px, 3vw, 44px); align-items: start; }
   @media (max-width: 860px) {
     .trips { grid-template-columns: minmax(0, 1fr); }
     .trips__stage { position: static; }

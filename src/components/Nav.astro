@@ -13,7 +13,7 @@ const links = await sections();
     </a>
     <nav aria-label="Main">
       <ul class="nav__list">
-        {links.map((l) => <li><a class="nav__link" href={l.href} aria-current={activeNav === l.id ? 'page' : undefined}>{l.label}</a></li>)}
+        {links.map((l) => <li><a class="nav__link" href={l.href} aria-current={activeNav === l.id ? 'page' : undefined}>{l.short ? <Fragment><span class="nav__long">{l.label}</span><span class="nav__short">{l.short}</span></Fragment> : l.label}</a></li>)}
       </ul>
     </nav>
     <ThemeToggle />
@@ -21,21 +21,23 @@ const links = await sections();
 </header>
 <style>
   .nav { position: sticky; top: 0; z-index: 50; background: var(--paper); view-transition-name: nav; }
-  /* 99%: a fully opaque bar over the WebGL canvas makes Chrome crop the canvas at the wrong edge. */
-  .nav--overlay { position: fixed; inset-inline: 0; background: color-mix(in srgb, var(--paper) 99%, transparent); }
+  /* 99.6%: a fully opaque bar over the WebGL canvas makes Chrome crop the canvas at the wrong edge. */
+  .nav--overlay { position: fixed; inset-inline: 0; background: color-mix(in srgb, var(--paper) 99.6%, transparent); }
   .nav__in { display: flex; align-items: center; gap: 8px clamp(16px, 2.4vw, 34px); max-width: calc(var(--width) + 2 * var(--gap)); margin-inline: auto; padding: 8px var(--gap) 6px; }
   .nav__brand { display: inline-flex; align-items: center; gap: 12px; font-size: 1.3rem; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; }
   .nav__brand span { padding-top: 4px; }
   nav { margin-left: auto; }
   .nav__list { display: flex; gap: clamp(14px, 2.2vw, 32px); }
   .nav__link { display: block; padding: 11px 0 6px; font-weight: 600; white-space: nowrap; text-decoration: none; border-bottom: 3px solid transparent; }
+  .nav__short { display: none; }
   .nav__link:hover { border-color: var(--line); }
   .nav__link[aria-current='page'] { border-color: var(--sign); }
   @media (max-width: 760px) {
     .nav__in { flex-wrap: wrap; row-gap: 0; padding-block: 4px 0; }
     .nav__brand { margin-right: auto; }
     nav { order: 3; width: calc(100% + 2 * var(--gap)); margin: 0 calc(-1 * var(--gap)); overflow-x: auto; scrollbar-width: none; }
-    .nav__list { justify-content: space-between; gap: 16px; padding-inline: var(--gap); }
+    .nav__list { justify-content: space-between; gap: 13px; padding-inline: var(--gap); }
+    .nav__long { display: none; } .nav__short { display: inline; }
     .nav__link { padding: 8px 0 5px; font-size: 0.95rem; }
   }
 </style>

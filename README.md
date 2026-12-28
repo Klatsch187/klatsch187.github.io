@@ -1,20 +1,23 @@
 # klatsch187.github.io
 
 My personal website, built around Swiss trail signs. The homepage is a 3D
-landscape whose trail climbs and drops exactly like one of my runs.
+landscape whose trail climbs and drops exactly like one of my runs, and every
+country I have been to is cut out of its real mountains.
 
 | Page | What it does |
 | --- | --- |
-| `/` | Opens as a contour map, tilts into a landscape, and follows a real run as you scroll |
-| `/training/` | Countdown to IRONMAN Switzerland, a finish time calculator, workouts you can replay |
-| `/travel/` | A globe with a departure board, plus one page per visited country |
+| `/` | Opens as a contour map, tilts into a landscape, and a runner follows a real run as you scroll |
+| `/training/` | Lake Thun as a terrain model, a finish time calculator, workouts you can replay, the climb so far |
+| `/travel/` | A globe with a departure board, films, plus one page per visited country with its terrain in 3D |
 | `/projects/` | Things I built |
 | `/games/` | Reaction Time and Memory Match |
-| `/about/` | Facts, traits as a mountain panorama, and a timeline |
-| `/reviews/` | Joins the navigation as soon as one review is published |
+| `/reviews/` | Book reviews, the whole shelf, films and webtoons |
+| `/about/` | Traits as a mountain range, studies and work, side quests, a timeline |
+| `/credits/` | Terrain data, maps, fonts and code from others |
 
 Static, built with [Astro](https://astro.build), three.js and D3, deployed to
-GitHub Pages. No cookies, no tracking, no requests to other servers.
+GitHub Pages. No cookies, no tracking, no requests to other servers until somebody
+presses play on a film.
 
 ## Working on it
 
@@ -23,7 +26,7 @@ Needs Node 22.12 or newer.
 ```bash
 npm ci           # install exactly what the lockfile says
 npm run dev      # http://localhost:4321
-npm test         # training maths, imports, privacy, terrain, scores
+npm test         # training maths, imports, privacy, terrain, content, scores
 npm run build    # production build into dist/
 npm run preview  # look at the production build
 ```
@@ -39,11 +42,15 @@ never reach the published site.
 | --- | --- |
 | Name, one-liners, facts, links, the quote | `src/data/profile.json` |
 | Countries, trips, dots on the globe | `src/data/countries-visited.json` |
-| A story and photos for a country | `src/content/trips/*.md` (copy `draft-example.md`) |
+| A story, photos or a film for a country | `src/content/trips/*.md` (copy `draft-example.md`) |
 | Projects | `src/content/projects/*.md` (copy `draft-example.md`) |
 | Reviews | `src/content/reviews/*.md` |
+| The shelf, films, anime, webtoons | `src/data/shelf.json` |
+| Studies and work | `src/data/background.json` |
+| Side quests, done and open | `src/data/side-quests.json` |
+| How I got here (Road to Thun) | `src/data/climb.json` |
 | Other moments on the timeline | `src/data/timeline.json` |
-| Traits in the panorama | `src/data/traits.json` |
+| Traits in the mountain range | `src/data/traits.json` |
 | Race, goal, pace assumptions | `src/data/ironman-config.json` |
 | Workouts | run `npm run import:coros`, see below |
 | Games | `src/games/`, see [its README](src/games/README.md) |
@@ -54,19 +61,41 @@ Every data file explains itself in its first field, `_README`. Markdown files
 are checked at build time, so a typo fails with a clear message. Anything with
 `draft: true` stays hidden.
 
-The six reviews that came with the first version were samples. They are drafts
-now; rewrite one, remove `draft: true`, and the page returns.
+The six reviews that came with the first version were samples and stay drafts.
 
 ### Countries
 
 ```json
-{ "code": "PRT", "name": "Portugal", "visits": [{ "year": 2027, "what": "Lisbon" }],
+{ "code": "PRT", "name": "Portugal", "visits": [{ "year": 2027, "what": "Lisbon", "when": "In May" }],
   "places": [{ "name": "Lisbon", "lat": 38.72, "lng": -9.14 }] }
 ```
 
 Only `code` is required ([ISO 3166-1 alpha-3](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-3)).
 From this one entry come the globe, the country page, the sign with the
-distance, and the line on the timeline.
+distance, and the line on the timeline. If you don't know the year, leave
+`visits` empty and write a `note` instead.
+
+The mountains follow by themselves: `npm run dev` and `npm run build` download
+the heights for a new country, write one small file into `public/relief` and add
+an entry to `src/data/relief.json`. Commit both, or every build fetches them
+again. Offline the page shows the flat outline. `npm run make:relief -- PRT`
+makes one country anew.
+
+### Films
+
+Put the address of a YouTube film into a story, unlisted ones and shorts work too:
+
+```yaml
+videos:
+  - url: https://www.youtube.com/watch?v=xxxxxxxxxxx
+    title: Entspannti Velotour
+    length: "6:51"
+    still: ../../assets/trips/amsterdam-brussels.jpg
+```
+
+Only `url` and `title` are needed. Without `still`, a picture from the film, the
+outline of the country stands in. The film then also appears on the Trips page.
+Nothing is loaded from YouTube before somebody presses play.
 
 ## Workouts from a COROS watch
 
@@ -84,7 +113,7 @@ The import writes two files:
 
 The calculator starts from the newest swim, ride and run. The homepage uses the
 longest run with elevation. If that run changes, refresh the still pictures:
-open `/dev/stills/` under `npm run dev` and save the three files into
+open `/dev/stills/` under `npm run dev` and save the files into
 `public/images/`.
 
 ### What is published, and what is not
@@ -109,6 +138,23 @@ profile against a map. If that bothers you, remove `alt` from `workoutTrace` in
   motion" switched on, the view cuts from stop to stop instead of gliding.
 - The contour maps behind the page headers are cut from the same terrain at
   build time. The clouds come from `npm run make:clouds`.
+- The runner, the castle, the camper, the hut and everything else that stands
+  around was modelled in Blender, in code: `scripts/blender/props.py` builds it
+  and writes `public/models/*.glb` (`pip install bpy`, then
+  `python scripts/blender/props.py`). Colours sit on the corners of the faces,
+  so there are no textures to load.
+
+## How the terrain models work
+
+- `src/scripts/relief.js` starts as a flat map, exactly on top of the drawing in
+  the page, then lets the land rise and tilts the camera. Drag it, or use the
+  arrow keys. It draws only when something changes; the figures around Lake Thun
+  move for 20 seconds and rest until you touch them again.
+- Heights are stretched, and every page says by how much. Switzerland lies next
+  to a country at the same scale, unless it would be the bigger drawing.
+- The mountain range on the About page comes from `src/data/traits.json`: peaks as
+  high as the scores, valleys carved by simulated rain (`src/lib/massif.js`).
+- Without WebGL the flat drawing stays, or a picture in the case of Lake Thun.
 
 ## Deploying
 
@@ -122,8 +168,6 @@ needs to change.
 
 ## Credits
 
-The split-flap board, the rolling digits and the confetti are adapted from
-[beUI](https://beui.dev), MIT License, see [THIRD_PARTY.md](THIRD_PARTY.md).
-Font: [Hind](https://github.com/itfoundry/hind), SIL Open Font License. Country
-shapes: [world-atlas](https://github.com/topojson/world-atlas) from Natural
-Earth. Country facts: [world-countries](https://github.com/mledoze/countries).
+Terrain from swisstopo and Terrain Tiles, code from [beUI](https://beui.dev),
+shapes from Natural Earth: everything is listed in [THIRD_PARTY.md](THIRD_PARTY.md),
+which is also the text of the `/credits/` page.

@@ -7,8 +7,8 @@ import extra from '../data/timeline.json';
 import { trips } from '../lib/countries.js';
 
 const items = [
-  ...trips.map((t) => ({ year: t.year, title: t.country.name, href: t.country.href, text: t.what ?? '' })),
-  ...extra.events.map((e) => ({ year: e.year, title: e.title, text: e.description ?? '', planned: e.planned })),
+  ...trips.map((t) => ({ year: t.year, title: t.country.name, href: t.country.href, text: t.what ?? '', kind: 'trip' })),
+  ...extra.events.map((e) => ({ year: e.year, title: e.title, text: e.description ?? '', planned: e.planned, kind: e.kind })),
 ];
 const years = [...new Set(items.map((i) => i.year))].sort((a, b) => a - b)
   .map((year, i, all) => ({ year, gap: i ? year - all[i - 1] : 0, items: items.filter((x) => x.year === year) }));
@@ -19,7 +19,7 @@ const years = [...new Set(items.map((i) => i.year))].sort((a, b) => a - b)
       <h3 class="num">{y.year}</h3>
       <ul>
         {y.items.map((i) => (
-          <li><strong>{i.href ? <a href={i.href}>{i.title}</a> : i.title}</strong>{i.text && <span>{i.text}</span>}</li>
+          <li class={i.kind && `is-${i.kind}`}><strong>{i.href ? <a href={i.href}>{i.title}</a> : i.title}</strong>{i.text && <span>{i.text}</span>}</li>
         ))}
       </ul>
     </li>
@@ -38,7 +38,9 @@ const years = [...new Set(items.map((i) => i.year))].sort((a, b) => a - b)
   .year--planned h3::before { background: var(--paper); border-color: var(--ink); }
   h3 { font-size: var(--step-2); line-height: 1.2; }
   .year ul { display: grid; gap: 3px; padding-top: 5px; }
-  .year ul li { display: flex; flex-wrap: wrap; gap: 0 14px; }
+  .year ul li { position: relative; display: flex; flex-wrap: wrap; gap: 0 14px; padding-left: 24px; }
+  .year ul li::before { content: ''; position: absolute; left: 0; top: 0.44em; width: 11px; height: 11px; background: var(--ink-2); }
+  .year ul li.is-trip::before { background: var(--sign); } .year ul li.is-study::before { background: var(--blue); } .year ul li.is-sport::before { background: var(--red); }
   .year ul span { color: var(--ink-2); }
   @media (max-width: 560px) { .year { grid-template-columns: 1fr; padding-left: 46px; } .year ul { padding-top: 0; } }
 </style>

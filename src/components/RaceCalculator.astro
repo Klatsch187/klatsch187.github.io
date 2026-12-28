@@ -26,6 +26,14 @@ const from = {
   bike: newest.bike && `From my ride on ${longDate(newest.bike.date, { day: 'numeric', month: 'long' })}`,
   run: newest.run && `From my run on ${longDate(newest.run.date, { day: 'numeric', month: 'long' })}${fade ? `, ${fade}% slower for tired legs` : ''}`,
 };
+// Something real over at least the full distance of a leg. For a race also what it would be with the same fade.
+const best = (leg) => {
+  const b = config.bests?.[leg];
+  if (!b) return null;
+  if (b.text) return `${b.what}: ${b.text}`;
+  const slower = Math.round((config.model.paceFactors[leg] - 1) * 100), short = (s) => clock(s).slice(0, -3);
+  return `${b.what}: ${short(parseHMS(b.time))}.${slower ? ` With the same ${slower}% on top, ${short(parseHMS(b.time) * config.model.paceFactors[leg])}.` : ''}`;
+};
 ---
 <section class="wrap block calc" id="calculator" data-calc={JSON.stringify(payload)}>
   <div class="calc__top">
@@ -65,6 +73,7 @@ const from = {
           <p class="leg__need" data-need></p>
           <button class="btn leg__try" type="button" data-try hidden>Try it</button>
           <p class="note">{from[leg] ?? 'No workout imported yet, so this is a guess.'}</p>
+          {best(leg) && <p class="note">{best(leg)}</p>}
         </div>
       );
     })}

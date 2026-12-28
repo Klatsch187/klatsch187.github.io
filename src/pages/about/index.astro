@@ -2,14 +2,18 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHead from '../../components/PageHead.astro';
 import Sign from '../../components/Sign.astro';
+import Background from '../../components/Background.astro';
 import Panorama from '../../components/Panorama.astro';
+import SideQuests from '../../components/SideQuests.astro';
 import Timeline from '../../components/Timeline.astro';
+import background from '../../data/background.json';
 import profile from '../../data/profile.json';
+import quests from '../../data/side-quests.json';
 ---
 <BaseLayout title="About" activeNav="about" description={`${profile.name}: ${profile.tagline}`}>
   <PageHead name={profile.name} figure={`${profile.home.name} ${profile.home.altitude} m`} map="about">
     <p>{profile.tagline}</p>
-    <Fragment slot="signs">{profile.links.map((l) => <Sign href={l.url}>{l.label}</Sign>)}</Fragment>
+    <Fragment slot="signs">{profile.links.map((l) => <Sign href={l.url}>{l.sign ?? l.label}</Sign>)}</Fragment>
   </PageHead>
 
   <section class="wrap block">
@@ -24,8 +28,22 @@ import profile from '../../data/profile.json';
     <Panorama />
   </section>
 
+  <section class="wrap block" id="background">
+    <div class="block__head"><h2>Studies and work</h2><p class="lead">{background.motto}</p></div>
+    <Background />
+  </section>
+
+  <section class="wrap block" id="side-quests">
+    <div class="block__head"><h2>Side quests</h2><p class="lead">Nobody asked for these. {quests.done.length} done, {quests.open.length} to go.</p></div>
+    <SideQuests />
+  </section>
+
   <section class="wrap block way">
-    <div class="block__head way__head"><h2>The way so far</h2><p class="lead">Every trip I can put a year on, and what comes next.</p></div>
+    <div class="block__head way__head">
+      <h2>The way so far</h2>
+      <p class="lead">Every trip I can put a year on, some milestones, and what comes next.</p>
+      <ul class="key" aria-hidden="true"><li class="key__trip">Trips</li><li class="key__study">Studies and work</li><li class="key__sport">Sport</li></ul>
+    </div>
     <Timeline />
   </section>
 
@@ -42,6 +60,9 @@ import profile from '../../data/profile.json';
   .facts dd { font-size: var(--step-2); font-weight: 700; line-height: 1.15; letter-spacing: -0.015em; text-wrap: balance; }
   .way { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 32px clamp(32px, 6vw, 96px); align-items: start; }
   .way__head { position: sticky; top: 100px; margin: 0; }
+  .key { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 6px; }
+  .key li::before { content: ''; display: inline-block; width: 11px; height: 11px; margin-right: 9px; background: var(--sign); }
+  .key .key__study::before { background: var(--blue); } .key .key__sport::before { background: var(--red); }
   .quote { background: var(--sign); color: #000; padding-block: clamp(56px, 8vw, 112px); }
   blockquote { max-width: 24ch; font-size: clamp(2rem, 1.2rem + 3.4vw, 4.4rem); font-weight: 700; line-height: 1.06; letter-spacing: -0.025em; text-wrap: balance; }
   .quote figcaption { margin-top: 26px; font-size: var(--step-1); }

@@ -1,0 +1,26 @@
+---
+/** Places on the way with the time since the start, the way a trail sign lists them. See `stages` in src/content/trips. */
+const { stages, caption } = Astro.props;
+---
+<table>
+  <caption>{caption}</caption>
+  <thead class="visually-hidden"><tr><th scope="col">Place</th><th scope="col">Distance</th><th scope="col">Time since the start</th></tr></thead>
+  <tbody>
+    {stages.map((s) => <tr><th scope="row">{s.place}</th><td>{s.km} km</td><td>{s.time}</td></tr>)}
+  </tbody>
+</table>
+<style>
+  table { --tip: 46px; display: grid; justify-self: start; width: min(100%, 540px); border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  caption { display: block; margin-bottom: 10px; text-align: left; }
+  tbody {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 7px clamp(14px, 3vw, 30px); align-items: baseline;
+    padding: 20px calc(var(--tip) + 10px) 15px 20px; background: var(--sign); color: var(--sign-ink); line-height: 1.25;
+    clip-path: polygon(0 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%, 0 100%);
+  }
+  tr { display: contents; }
+  tbody th { font-size: 1.2rem; font-weight: 700; text-align: left; }
+  td { padding: 0; text-align: right; white-space: nowrap; }
+  td:last-child { font-weight: 700; }
+  @media (max-width: 480px) { table { --tip: 26px; } tbody { padding-left: 14px; } tbody th { font-size: 1.0625rem; } }
+  @media (max-width: 380px) { tbody { gap: 7px 10px; padding-left: 12px; font-size: 0.95rem; } tbody th { font-size: 0.95rem; } }
+</style>

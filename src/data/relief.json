@@ -1,0 +1,28 @@
+{
+  "_README": "How to read and draw public/relief/<code>.bin, one entry per terrain model. nx, ny: grid size. step: metres per stored unit. x, y, cell: where the grid lies on the 560 x 560 drawing of the country. km: size of one cell. times: how much taller than real the heights are drawn. lines: metres between two contour lines. Countries without an entry simply show their flat outline.",
+  "grids": {
+    "ARG": { "nx": 99, "ny": 189, "step": 6, "x": 141.287, "y": 13.161, "cell": 2.83871, "km": 18.23, "times": 50, "lines": 500 },
+    "BRA": { "nx": 152, "ny": 152, "step": 6, "x": 12.907, "y": 12.443, "cell": 3.55664, "km": 29.02, "times": 80, "lines": 250 },
+    "BGR": { "nx": 186, "ny": 124, "step": 3, "x": 13.102, "y": 102.08, "cell": 2.89845, "km": 2.78, "times": 15, "lines": 200 },
+    "CHE": { "nx": 190, "ny": 121, "step": 4, "x": 13.174, "y": 110.841, "cell": 2.82559, "km": 1.84, "times": 6, "lines": 250 },
+    "EGY": { "nx": 161, "ny": 143, "step": 2, "x": 12.655, "y": 43.59, "cell": 3.34472, "km": 7.77, "times": 40, "lines": 100 },
+    "DEU": { "nx": 131, "ny": 176, "step": 3, "x": 82.431, "y": 12.944, "cell": 3.05559, "km": 5.01, "times": 25, "lines": 200 },
+    "AUT": { "nx": 212, "ny": 109, "step": 4, "x": 13.467, "y": 143.768, "cell": 2.53328, "km": 2.74, "times": 12, "lines": 250 },
+    "ITA": { "nx": 140, "ny": 165, "step": 4, "x": 54.072, "y": 12.731, "cell": 3.26919, "km": 7.13, "times": 30, "lines": 250 },
+    "ESP": { "nx": 173, "ny": 133, "step": 3, "x": 12.887, "y": 74.938, "cell": 3.11344, "km": 6.68, "times": 30, "lines": 200 },
+    "FRA": { "nx": 156, "ny": 148, "step": 3, "x": 12.534, "y": 26.323, "cell": 3.46557, "km": 7.32, "times": 30, "lines": 200 },
+    "KOR": { "nx": 130, "ny": 177, "step": 2, "x": 83.874, "y": 12.956, "cell": 3.04432, "km": 3.47, "times": 25, "lines": 100 },
+    "AUS": { "nx": 157, "ny": 147, "step": 2, "x": 12.566, "y": 30.899, "cell": 3.43395, "km": 26.23, "times": 150, "lines": 100 },
+    "HRV": { "nx": 153, "ny": 151, "step": 2, "x": 12.465, "y": 16.083, "cell": 3.5353, "km": 3.08, "times": 15, "lines": 100 },
+    "GBR": { "nx": 105, "ny": 189, "step": 1, "x": 133.523, "y": 13.161, "cell": 2.83871, "km": 6.45, "times": 60, "lines": 50 },
+    "NLD": { "nx": 138, "ny": 167, "step": 1, "x": 60.332, "y": 12.777, "cell": 3.22325, "km": 1.96, "times": 25, "lines": 25 },
+    "BEL": { "nx": 168, "ny": 137, "step": 1, "x": 12.789, "y": 61.938, "cell": 3.21136, "km": 1.64, "times": 15, "lines": 50 },
+    "TUR": { "nx": 228, "ny": 102, "step": 4, "x": 13.645, "y": 162.059, "cell": 2.35544, "km": 7.38, "times": 40, "lines": 250 },
+    "ROU": { "nx": 181, "ny": 127, "step": 2, "x": 13.029, "y": 93.109, "cell": 2.97122, "km": 4.13, "times": 25, "lines": 100 },
+    "SVN": { "nx": 185, "ny": 124, "step": 3, "x": 13.096, "y": 101.408, "cell": 2.90397, "km": 1.32, "times": 8, "lines": 200 },
+    "SRB": { "nx": 132, "ny": 175, "step": 2, "x": 78.594, "y": 12.915, "cell": 3.08535, "km": 2.55, "times": 15, "lines": 200 },
+    "USA": { "nx": 192, "ny": 120, "step": 4, "x": 13.205, "y": 114.477, "cell": 2.79481, "km": 24.14, "times": 100, "lines": 250 },
+    "KGZ": { "nx": 217, "ny": 107, "step": 6, "x": 13.527, "y": 150.148, "cell": 2.4727, "km": 4.33, "times": 12, "lines": 500 },
+    "THUN": { "nx": 177, "ny": 137, "step": 4, "east": 2604000, "north": 1186000, "km": 0.25, "times": 1.8, "lines": 200 }
+  }
+}

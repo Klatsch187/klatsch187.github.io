@@ -12,19 +12,24 @@ export function getStaticPaths() {
 <BaseLayout title="Stills" noindex>
   <section class="wrap block" style="display:grid;gap:24px">
     <h1>Still pictures</h1>
-    <p class="note">Save these three into <code>public/images/</code>. They show while the 3D landscape loads, where WebGL is missing, and in link previews.</p>
+    <p class="note">Save these into <code>public/images/</code>. They show while the 3D landscape loads, where WebGL is missing, and in link previews.</p>
     <div id="stills" style="display:grid;gap:24px">Rendering…</div>
   </section>
 </BaseLayout>
 <script>
   import { createLandscape } from '../../scripts/landscape.js';
+  import { createRelief } from '../../scripts/relief.js';
+  import { dressThun } from '../../scripts/thun.js';
+  import { grid, scene, unit } from '../../lib/lake-thun.js';
   import { heroRun, longDate } from '../../lib/workouts.js';
+  import { withBase } from '../../lib/paths.js';
   import config from '../../data/ironman-config.json';
+  import shelf from '../../data/shelf.json';
   import visited from '../../data/countries-visited.json';
 
   const stops = [
-    { at: 0.165, side: 'right', label: 'Thun' }, { at: 0.36, side: 'left', label: 'Trips' },
-    { at: 0.6, side: 'right', label: 'Projects' }, { at: 0.83, side: 'left', label: 'Games' }, { at: 1, side: 'right', label: 'Finish' },
+    { at: 0.165, side: 'right', label: 'Thun' }, { at: 0.36, side: 'left', label: 'Trips', post: 'left' },
+    { at: 0.6, side: 'right', label: 'Projects' }, { at: 0.83, side: 'left', label: 'Games' },
   ];
   const SKY = { light: ['#a9cbdd', '#dfe9ee'], dark: ['#0b1a26', '#16303f'] };
 
@@ -32,7 +37,8 @@ export function getStaticPaths() {
     const gl = document.createElement('canvas');
     Object.assign(gl.style, { width: `${w}px`, height: `${h}px`, maxWidth: 'none', position: 'absolute', left: '-9999px' });
     document.body.append(gl);
-    const land = createLandscape(gl, heroRun.trace, stops, { theme });
+    const land = createLandscape(gl, heroRun.trace, stops, { theme, models: withBase('/models/props.glb') });
+    await land.ready;
     await document.fonts.load('700 74px Hind');
     await new Promise((r) => setTimeout(r, 300));
     const out = document.createElement('canvas');
@@ -62,6 +68,25 @@ export function getStaticPaths() {
     return out;
   }
 
+  /** Lake Thun on a transparent background. */
+  async function lake(theme, w, h) {
+    const gl = document.createElement('canvas');
+    Object.assign(gl.style, { width: `${w}px`, height: `${h}px`, maxWidth: 'none', position: 'absolute', left: '-9999px' });
+    document.body.append(gl);
+    let dressed;
+    const figures = dressThun(withBase('/models/thun.glb'), unit);
+    const block = await createRelief(gl, { url: withBase('/relief/thun.bin'), grid, ...scene, theme, dress: (api) => (dressed = figures(api)) });
+    await dressed;
+    block.show();
+    block.drawNow();
+    const out = document.createElement('canvas');
+    out.width = w; out.height = h;
+    out.getContext('2d').drawImage(gl, 0, 0, w, h);
+    block.destroy();
+    gl.remove();
+    return out;
+  }
+
   /** The signpost for link previews. */
   function signpost(g, w, h) {
     const x = 64, width = 500;
@@ -72,7 +97,7 @@ export function getStaticPaths() {
     const text = (value, tx, ty, font, align = 'left') => { g.font = font; g.textAlign = align; g.fillStyle = '#000'; g.fillText(value, tx, ty); };
     text('Klatsch187', x + 22, 166, '700 64px Hind');
     text('Zurich 408 m', x + width - 20, 166, '600 22px Hind', 'right');
-    const rows = [['Road to Thun', longDate(config.race.date)], ['Trips', `${visited.visited.length} countries`], ['Projects', ''], ['Games', '']];
+    const rows = [['Road to Thun', longDate(config.race.date)], ['Trips', `${visited.visited.length} countries`], ['Projects', ''], ['Reviews', `${shelf.books.length} books`]];
     rows.forEach(([name, figure], i) => {
       const y = 208 + i * 82, tip = 34, hh = 74;
       g.beginPath(); g.moveTo(x, y); g.lineTo(x + width - tip, y); g.lineTo(x + width, y + hh / 2); g.lineTo(x + width - tip, y + hh); g.lineTo(x, y + hh); g.closePath();
@@ -88,8 +113,10 @@ export function getStaticPaths() {
     ['landscape-day.webp', 'image/webp', 0.82, 'light', 1920, 1080],
     ['landscape-night.webp', 'image/webp', 0.82, 'dark', 1920, 1080],
     ['share.jpg', 'image/jpeg', 0.88, 'light', 1200, 630, signpost],
+    ['lake-thun-day.webp', 'image/webp', 0.84, 'light', 1400, 900],
+    ['lake-thun-night.webp', 'image/webp', 0.84, 'dark', 1400, 900],
   ]) {
-    const canvas = await picture(...args);
+    const canvas = await (name.startsWith('lake') ? lake : picture)(...args);
     const link = document.createElement('a');
     link.href = canvas.toDataURL(type, quality);
     link.download = name;

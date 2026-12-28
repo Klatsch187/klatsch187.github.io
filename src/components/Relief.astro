@@ -1,0 +1,133 @@
+---
+/**
+ * Real terrain you can turn: a country cut out along its border, or a plain
+ * block. The slot holds the flat drawing, which stays if there is no WebGL.
+ * Heights: public/relief and src/data/relief.json, or `grid` and `src`.
+ */
+import { reliefFor } from '../lib/relief-data.js';
+import { withBase } from '../lib/paths.js';
+
+const { code, grid = reliefFor(code), src = withBase(`/relief/${code?.toLowerCase()}.bin`), box, labels = [], alt, view, light, alpine, hazy, figures } = Astro.props;
+const options = grid && { url: src, grid, box, view, light, alpine, hazy, figures };
+---
+<div class="relief" data-relief={options && JSON.stringify(options)}>
+  <div class="relief__flat"><slot /></div>
+  {grid && (
+    <Fragment>
+      <canvas tabindex="0" role="img" aria-label={`${alt} Left and right arrow keys turn it.`}></canvas>
+      <div class="relief__spots" aria-hidden="true">
+        {labels.map((l) => (
+          <span class:list={['spot', l.kind && `spot--${l.kind}`]} data-x={l.x} data-y={l.y} data-above={l.above} data-weight={l.weight} data-stem={l.stem} data-lean={l.lean}>
+            {l.name}{l.figure && <b>{l.figure}</b>}
+          </span>
+        ))}
+      </div>
+    </Fragment>
+  )}
+</div>
+<style>
+  .relief { position: relative; isolation: isolate; width: 100%; height: 100%; }
+  .relief__flat { position: absolute; inset: 0; display: grid; place-items: center; }
+  .relief__flat > :global(svg) { position: absolute; inset: 6%; width: 88%; height: 88%; overflow: visible; }
+  /* 7% larger than the box on every side: BLEED in src/scripts/relief.js */
+  canvas { position: absolute; inset: -7%; width: 114%; height: 114%; max-width: none; opacity: 0; pointer-events: none; touch-action: pan-y; }
+  .relief[data-live] canvas { opacity: 1; pointer-events: auto; cursor: grab; }
+  .relief[data-live] canvas:active { cursor: grabbing; }
+  .relief[data-live] .relief__flat { visibility: hidden; }
+  canvas:focus-visible { outline-offset: -3px; }
+  .relief__spots { position: absolute; z-index: 1; inset: -7%; pointer-events: none; }
+  .spot {
+    position: absolute; left: 0; top: 0; padding: 4px 9px 1px; border: 2px solid #000; background: #fff; color: #000;
+    font-weight: 700; font-size: 1rem; line-height: 1.3; white-space: nowrap; opacity: 0; transition: opacity 240ms;
+  }
+  .spot::after { content: ''; position: absolute; z-index: -1; left: var(--foot, 50%); top: 100%; width: 2px; margin-left: -1px; height: var(--stem, 0); background: #000; }
+  .spot b { margin-left: 0.5em; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .spot--town { background: var(--sign); }
+  .spot--swim { background: #0a6eb4; color: #fff; } .spot--run { background: #d8232a; color: #fff; } .spot--bike { background: #ffc800; }
+  :global(:root[data-theme='dark']) .spot::after { background: #fff; }
+  @media (max-width: 860px) { .spot { padding: 3px 7px 0; font-size: 0.86rem; border-width: 1.5px; } }
+  @media (max-width: 560px) { .spot[data-weight='0'] { display: none; } }
+</style>
+
+<script>
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /** Without 3D: the picture that belongs to this model, if there is one. */
+  function still(root) {
+    delete root.dataset.live;
+    const template = root.querySelector('template[data-still]');
+    template?.replaceWith(template.content);
+  }
+
+  async function start(root) {
+    if (!window.DecompressionStream || !document.createElement('canvas').getContext('webgl2')) return still(root);
+    const { figures, ...options } = JSON.parse(root.dataset.relief);
+    const canvas = root.querySelector('canvas');
+    const [{ createRelief }, thun] = await Promise.all([import('../scripts/relief.js'), figures ? import('../scripts/thun.js') : null]);
+    const labels = [...root.querySelectorAll('.spot')].filter((el) => el.offsetWidth).map((el) => ({
+      el, x: +el.dataset.x, y: +el.dataset.y, above: +(el.dataset.above ?? 0), weight: +(el.dataset.weight ?? 0), stem: +(el.dataset.stem ?? 26), lean: +(el.dataset.lean ?? 0),
+    }));
+    const block = await createRelief(canvas, {
+      ...options, labels,
+      outline: root.querySelector('[data-outline]')?.getAttribute('d') ?? null,
+      inset: root.querySelector('[data-inset]')?.getAttribute('d') ?? null,
+      theme: document.documentElement.dataset.theme,
+      dress: thun && (async (api) => { await thun.dressThun(figures.url, figures.km)(api); if (calm) api.invalidate(); else api.wake(); }),
+    });
+
+    addEventListener('themechange', (e) => block.setTheme(e.detail.theme));
+    new ResizeObserver(() => block.resize()).observe(canvas);
+    canvas.addEventListener('webglcontextlost', () => { block.destroy(); still(root); });
+
+    // Drag to turn. On touch screens a vertical swipe still scrolls the page.
+    let from = null, pace = 0;
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      from = { x: e.clientX, y: e.clientY };
+      pace = 0;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      block.wake();
+      if (!from) return;
+      const dx = (from.x - e.clientX) * 0.34, dy = e.pointerType === 'mouse' ? (from.y - e.clientY) * 0.16 : 0;
+      from = { x: e.clientX, y: e.clientY };
+      pace = pace * 0.6 + dx * 0.4;
+      block.drag(dx, dy);
+    });
+    const release = () => { if (from) { from = null; if (!calm) block.fling(pace); } };
+    canvas.addEventListener('pointerup', release);
+    canvas.addEventListener('pointercancel', release);
+    canvas.addEventListener('keydown', (e) => {
+      const way = { ArrowLeft: 1, ArrowRight: -1 }[e.key];
+      if (!way) return;
+      e.preventDefault();
+      block.wake();
+      if (calm) block.drag(way * 12); else block.fling(way * 1.4);
+    });
+
+    // Scrolling past turns the block a little.
+    const sway = () => {
+      const r = root.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight) return;
+      block.sway(Math.max(-1, Math.min(1, (r.top + r.height / 2 - innerHeight / 2) / innerHeight)) * -16);
+    };
+    new IntersectionObserver(([e]) => { block.visible(e.isIntersecting); if (e.isIntersecting && !calm) block.wake(); }).observe(root);
+    if (!calm) addEventListener('scroll', sway, { passive: true });
+    if (!calm) sway();
+
+    block.drawNow();
+    root.dataset.live = '';
+    if (calm) block.show();
+    else { await block.rise(); block.wake(); }
+  }
+
+  const soon = new IntersectionObserver((entries) => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting) continue;
+      soon.unobserve(target);
+      start(target).catch((error) => { still(target); console.warn('Terrain not available, showing the flat drawing.', error); });
+    }
+  }, { rootMargin: '200px' });
+  document.querySelectorAll('[data-relief]').forEach((el) => soon.observe(el));
+</script>

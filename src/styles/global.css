@@ -88,6 +88,7 @@ body {
   font: 400 var(--step-0) / 1.6 var(--font);
   -webkit-font-smoothing: antialiased;
 }
+main { overflow-x: clip; } /* the terrain models reach a little past their column */
 h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 h1, h2, h3, h4 { font-weight: 700; line-height: 1.08; letter-spacing: -0.018em; text-wrap: balance; }
@@ -104,7 +105,7 @@ a:hover { text-decoration-color: currentColor; }
 
 .wrap { width: 100%; max-width: calc(var(--width) + 2 * var(--gap)); margin-inline: auto; padding-inline: var(--gap); }
 .block { padding-block: clamp(56px, 8vw, 112px); }
-.block + .block { padding-top: 0; }
+.block + .block { padding-top: 0; scroll-margin-top: 32px; }
 .lead { font-size: var(--step-1); line-height: 1.5; max-width: 38ch; text-wrap: balance; }
 .note { color: var(--ink-2); font-size: var(--step--1); max-width: 64ch; }
 .block__head { display: grid; gap: 14px; margin-bottom: clamp(24px, 3vw, 40px); max-width: 46rem; }
@@ -173,6 +174,10 @@ input[type='range']::-moz-range-thumb { width: 18px; height: 18px; background: v
 .grid-table th, .grid-table td { padding: 10px 14px 7px 0; text-align: left; border-bottom: 1px solid var(--line); }
 .grid-table thead th { font-weight: 600; color: var(--ink-2); }
 .scroll-x { overflow-x: auto; }
+
+/* Captions that only make sense next to a running 3D model (src/components/Relief.astro). */
+.live-only { display: none; }
+figure:has([data-live]) .live-only { display: inline; }
 
 /* Only shown by `npm run dev`; never part of the published site. */
 .dev-note { padding: 14px 18px 11px; border: 2px dashed var(--red); font-size: var(--step--1); }

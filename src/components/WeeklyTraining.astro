@@ -1,5 +1,5 @@
 ---
-/** Weekly hours from the COROS import. The finish-time line appears once there is enough data for one. */
+/** Weekly hours from the COROS import, shown from four weeks with workouts on. The finish-time line appears once there is enough data for one. */
 import training from '../data/ironman-training.json';
 import config from '../data/ironman-config.json';
 import { projectionTrend, formatHMS } from '../lib/ironman.js';
@@ -15,7 +15,7 @@ const known = trend.filter((v) => v !== null);
 const day = (iso) => longDate(iso, { day: 'numeric', month: 'short' });
 const lines = Array.from({ length: Math.floor(top) }, (_, i) => i + 1).filter((h) => top < 6 || h % 2 === 0);
 ---
-{weeks.some((w) => w.sessions > 0) && (
+{weeks.filter((w) => w.sessions > 0).length >= 4 && (
   <section class="wrap block weeks">
     <div class="block__head">
       <h2>Week by week</h2>

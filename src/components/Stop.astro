@@ -1,13 +1,13 @@
 ---
-/** One place along the homepage trail. `at` is 0..1 along the run; `label` puts a signpost into the landscape. */
+/** One place along the homepage trail. `at` is 0..1 along the run; `label` puts a signpost into the landscape, `post` chooses its side of the trail. */
 import { heroRun } from '../lib/workouts.js';
 import { buildTrail } from '../lib/terrain.js';
-const { at, side = 'left', name, label, level = 2, figure, href, first = false } = Astro.props;
+const { at, side = 'left', name, label, post, level = 2, figure, href, first = false } = Astro.props;
 const trail = buildTrail(heroRun.trace);
 const altitude = figure ?? `${Math.round(trail[Math.round(at * (trail.length - 1))].alt)} m`;
 const Tag = `h${level}`;
 ---
-<section class:list={['stop', `stop--${side}`, first && 'stop--first']} data-stop={at} data-side={side} data-label={label} data-href={href}>
+<section class:list={['stop', `stop--${side}`, first && 'stop--first']} data-stop={at} data-side={side} data-label={label} data-post={post} data-href={href}>
   <div class="wrap">
     <div class="post">
       <div class="plate"><Tag class="plate__name">{name}</Tag><span class="plate__fig">{altitude}</span></div>
@@ -38,6 +38,7 @@ const Tag = `h${level}`;
   @media (max-width: 760px) {
     .stop { align-items: end; padding-bottom: 120px; }
     .stop--first { padding-bottom: 104px; }
+    .stop:last-child { padding-bottom: 94px; }
     .stop--first .plate__name { font-size: 2.35rem; }
     .stop--first .plate__fig { font-size: 1rem; }
   }

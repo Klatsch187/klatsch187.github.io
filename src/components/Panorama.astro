@@ -1,39 +1,55 @@
 ---
-/** Traits as a summit panorama, like the boards at Swiss viewpoints. Data: src/data/traits.json */
+/**
+ * Traits as a mountain range you can turn; every summit is as high as its
+ * score. Data: src/data/traits.json, terrain: src/lib/massif.js. The flat
+ * panorama, like the boards at Swiss viewpoints, stays where 3D is missing.
+ */
 import traits from '../data/traits.json';
 import { panorama } from '../lib/panorama.js';
+import { GRID, summits } from '../lib/massif.js';
+import { withBase } from '../lib/paths.js';
+import Relief from './Relief.astro';
 const p = panorama(traits.axes, traits.max);
+const unit = 560 / (GRID.nx - 1);
+const labels = summits(traits).map((s) => ({ name: s.trait, figure: s.value, x: +(s.x * unit).toFixed(1), y: +(s.y * unit).toFixed(1), weight: 1 }));
+const list = traits.axes.map((t) => `${t.trait} ${t.value}`).join(', ');
 ---
 <figure class="pano">
-  <div class="pano__scroll" tabindex="0" role="region" aria-label="Panorama of traits, scrolls sideways on small screens">
-    <svg viewBox={`0 0 ${p.width} ${p.height}`} role="img" aria-label={`Mountains named after traits, as high as their score out of ${traits.max}: ${traits.axes.map((t) => `${t.trait} ${t.value}`).join(', ')}.`}>
-      <path d={p.far} class="far" />
-      {p.mountains.map((m) => (
-        <g>
-          <path d={m.light} class="light" />
-          <path d={m.shade} class="shade" />
-          <path d={m.snow} class="snow" />
-          <path d={m.snowShade} class="snow snow--shade" />
-        </g>
-      ))}
-      <path d={p.near} class="near" />
-      <path d={p.trees} class="trees" />
-      <path d={p.front} class="front" />
-      {p.peaks.map((t) => (
-        <g>
-          <line x1={t.x} x2={t.x} y1={70} y2={t.y - 6} />
-          <text x={t.x} y="32" class="name">{t.trait}</text>
-          <text x={t.x} y="58" class="score">{t.value}</text>
-        </g>
-      ))}
-    </svg>
+  <div class="pano__stage">
+    <Relief grid={GRID} src={withBase('/relief/traits.bin')} box={[0, 0, 560, +((GRID.ny - 1) * unit).toFixed(1)]} labels={labels} alpine hazy={0.3}
+      view={{ turn: -9, tilt: 63, flat: 0.96, margin: [0.1, 0.02, 0.03, 0.02] }} alt={`Mountains named after traits, as high as their score out of ${traits.max}: ${list}.`}>
+      <div class="pano__scroll" tabindex="0" role="region" aria-label="Panorama of traits, scrolls sideways on small screens">
+        <svg viewBox={`0 0 ${p.width} ${p.height}`} role="img" aria-label={`Mountains named after traits, as high as their score out of ${traits.max}: ${list}.`}>
+          <path d={p.far} class="far" />
+          {p.mountains.map((m) => (
+            <g>
+              <path d={m.light} class="light" />
+              <path d={m.shade} class="shade" />
+              <path d={m.snow} class="snow" />
+              <path d={m.snowShade} class="snow snow--shade" />
+            </g>
+          ))}
+          <path d={p.near} class="near" />
+          <path d={p.trees} class="trees" />
+          <path d={p.front} class="front" />
+          {p.peaks.map((t) => (
+            <g>
+              <line x1={t.x} x2={t.x} y1={70} y2={t.y - 6} />
+              <text x={t.x} y="32" class="name">{t.trait}</text>
+              <text x={t.x} y="58" class="score">{t.value}</text>
+            </g>
+          ))}
+        </svg>
+      </div>
+    </Relief>
   </div>
-  <figcaption class="note">Heights out of {traits.max}, measured by me, about me.</figcaption>
+  <figcaption class="note">Height above the valley out of {traits.max}, measured by me, about me.</figcaption>
 </figure>
 <style>
   .pano { --rock: #e6dcc6; --rock-shade: #93a0bb; --snow: #ffffff; --snow-shade: #cbd6ea; --far: #c6d6df; --front: #c3d597; --tree: #6f9a5c; display: grid; gap: 14px; }
+  .pano__stage { height: clamp(300px, 46vw, 640px); }
   :global(:root[data-theme='dark']) .pano { --rock: #5b7281; --rock-shade: #2b4152; --snow: #dce8ee; --snow-shade: #8ea8b8; --far: #1d3a4b; --front: #1c3d3a; --tree: #3c6a5b; }
-  .pano__scroll { overflow-x: auto; background: linear-gradient(var(--sky), var(--haze) 70%); }
+  .pano__scroll { width: 100%; overflow-x: auto; background: linear-gradient(var(--sky), var(--haze) 70%); }
   svg { min-width: 860px; width: 100%; height: auto; }
   .far { fill: var(--far); } .light { fill: var(--rock); } .shade { fill: var(--rock-shade); }
   .snow { fill: var(--snow); } .snow--shade { fill: var(--snow-shade); }

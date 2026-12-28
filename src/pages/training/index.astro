@@ -1,12 +1,16 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHead from '../../components/PageHead.astro';
+import Relief from '../../components/Relief.astro';
 import Sign from '../../components/Sign.astro';
+import Climb from '../../components/Climb.astro';
 import Countdown from '../../components/Countdown.astro';
 import RaceCalculator from '../../components/RaceCalculator.astro';
 import WorkoutReplay from '../../components/WorkoutReplay.astro';
 import WeeklyTraining from '../../components/WeeklyTraining.astro';
 import config from '../../data/ironman-config.json';
+import { withBase } from '../../lib/paths.js';
+import { grid, labels, scene, unit } from '../../lib/lake-thun.js';
 import { longDate, workouts } from '../../lib/workouts.js';
 
 const { race } = config;
@@ -15,15 +19,36 @@ const d = config.raceDistanceKm;
 ---
 <BaseLayout title="Road to Thun" activeNav="training" description={`Training for ${race.name} on ${longDate(race.date)}: a finish time calculator and workouts you can replay.`}>
   <PageHead name="Road to Thun" figure={longDate(race.date, { day: 'numeric', month: 'long' })} map="training">
-    <p>{race.name}, {longDate(race.date)}. {d.swim} km in the lake, {d.bike} km on the bike, {d.run} km on foot. The plan is to be done in {hours} hours.</p>
+    <p>{race.name}, {longDate(race.date)}. {d.swim}&nbsp;km in the lake, {d.bike}&nbsp;km on the bike, {d.run}&nbsp;km on foot. The plan is to be done in {hours} hours.</p>
+    <p>Why? A personal challenge, Instagram brainwashing, and being as fit as possible.</p>
     {race.start && <Countdown start={race.start} date={race.date} />}
     <Fragment slot="signs">
       <Sign href="#calculator" mountain>What {hours} hours would take</Sign>
       <Sign href="#replay" figure={workouts.length}>Replay a workout</Sign>
       <Sign href={race.url}>Race website</Sign>
     </Fragment>
+    <figure class="lake" slot="figure">
+      <Relief code="THUN" {...scene} labels={labels} figures={{ url: withBase('/models/thun.glb'), km: unit }}
+        alt="Terrain model of Lake Thun seen from the north-west: Thun in front, the Eiger, Mönch and Jungfrau behind the lake.">
+        {/* Only fetched where the 3D model cannot be shown. */}
+        <noscript><img src={withBase('/images/lake-thun-day.webp')} width="1400" height="900" alt="Terrain model of Lake Thun seen from the north-west." /></noscript>
+        <template data-still>
+          <img class="still still--day" src={withBase('/images/lake-thun-day.webp')} width="1400" height="900" alt="Terrain model of Lake Thun seen from the north-west." />
+          <img class="still still--night" src={withBase('/images/lake-thun-night.webp')} width="1400" height="900" alt="" loading="lazy" />
+        </template>
+      </Relief>
+      <figcaption>Lake Thun and the mountains behind it, {grid.times} times taller than real. Terrain ©&nbsp;swisstopo.<span class="live-only"> The athletes are giants and not on the race course. Drag to turn.</span></figcaption>
+    </figure>
   </PageHead>
   <RaceCalculator />
   <WorkoutReplay />
+  <Climb />
   <WeeklyTraining />
 </BaseLayout>
+<style>
+  .lake { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 6px; }
+  figcaption { justify-self: center; max-width: 62ch; padding: 6px 12px 3px; background: var(--paper); font-size: var(--step--1); line-height: 1.45; text-align: center; text-wrap: balance; }
+  :global(.still) { width: 100%; height: 100%; object-fit: contain; }
+  :global(:root[data-theme='dark'] .still--day), :global(:root[data-theme='light'] .still--night) { display: none; }
+  @media (max-width: 860px) { .lake { grid-template-rows: minmax(0, 88vw) auto; } }
+</style>

@@ -7,15 +7,18 @@
     "node": ">=22.12.0"
   },
   "scripts": {
+    "predev": "node scripts/make-relief.mjs --optional",
     "dev": "astro dev",
     "start": "astro dev",
+    "prebuild": "node scripts/make-relief.mjs --optional",
     "build": "astro build",
     "test": "node --test tests/*.test.mjs",
     "preview": "astro preview",
     "astro": "astro",
     "gen:ironman": "node scripts/generate-ironman.mjs",
     "import:coros": "node scripts/import-coros.mjs",
-    "make:clouds": "node scripts/make-clouds.mjs"
+    "make:clouds": "node scripts/make-clouds.mjs",
+    "make:relief": "node scripts/make-relief.mjs"
   },
   "devDependencies": {
     "fit-file-parser": "^1.21.0"

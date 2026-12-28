@@ -1,15 +1,17 @@
 {
-  "_README": "Extra moments for the timeline on the About page. Dated trips are added automatically from countries-visited.json. Each event needs `year` and `title`; `description` is optional.",
+  "_README": "Extra moments for the timeline on the About page. Dated trips are added automatically from countries-visited.json. Each event needs `year` and `title`; `description` is optional. `kind` colours the marker: study, sport, or leave it out.",
   "events": [
-    {
-      "year": 2026,
-      "title": "This website goes online"
-    },
-    {
-      "year": 2027,
-      "title": "IRONMAN Switzerland in Thun",
-      "description": "4 July. The goal is under 12 hours.",
-      "planned": true
-    }
+    { "year": 2018, "kind": "study", "title": "Grammar school", "description": "Rämibühl in Zurich, maths and science" },
+    { "year": 2022, "kind": "sport", "title": "Running every day", "description": "From January" },
+    { "year": 2022, "kind": "study", "title": "Computer science at ETH Zurich", "description": "Bachelor, straight after the Matura" },
+    { "year": 2023, "kind": "sport", "title": "A march of 60 km", "description": "In spring. The plan was 100" },
+    { "year": 2023, "kind": "sport", "title": "Around Lake Zurich by bike", "description": "In June, with sunburn" },
+    { "year": 2024, "kind": "sport", "title": "First run of 10 km", "description": "In February" },
+    { "year": 2025, "kind": "sport", "title": "Zurich Marathon", "description": "In April, 4:29" },
+    { "year": 2025, "kind": "study", "title": "Bachelor's degree", "description": "Thesis graded 6.0, the top mark in Switzerland" },
+    { "year": 2026, "kind": "study", "title": "Recruit school", "description": "As a scout, January to May" },
+    { "year": 2026, "kind": "study", "title": "Master's begins", "description": "Machine learning and data management" },
+    { "year": 2026, "title": "This website goes online" },
+    { "year": 2027, "kind": "sport", "title": "IRONMAN Switzerland in Thun", "description": "4 July. The goal is under 12 hours.", "planned": true }
   ]
 }

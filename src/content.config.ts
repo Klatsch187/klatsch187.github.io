@@ -5,11 +5,14 @@
 import { defineCollection } from 'astro:content';
 import { z } from 'astro/zod';
 import { glob } from 'astro/loaders';
+import { youtubeId } from './lib/youtube.js';
 
 const reviews = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/reviews' }),
   schema: z.object({
     title: z.string(),
+    // Author, director, maker ...
+    by: z.string().optional(),
     // Free-form, but reuse existing values to keep the filter list tidy.
     category: z.string(),
     // 0 to 5, halves allowed (e.g. 4.5).
@@ -48,8 +51,22 @@ const trips = defineCollection({
       title: z.string(),
       // ISO alpha-3 code from countries-visited.json: the story shows on that page.
       country: z.string().length(3),
-      year: z.number().int(),
+      // Newest first if a country has several stories.
+      year: z.number().int().optional(),
       photos: z.array(z.object({ src: image(), alt: z.string() })).default([]),
+      videos: z.array(z.object({
+        // The address of a YouTube film. Unlisted films and shorts work too.
+        url: z.string().refine((url) => youtubeId(url), 'This is not the address of a YouTube film.'),
+        title: z.string(),
+        // Optional sentence next to the title.
+        text: z.string().optional(),
+        // Minutes and seconds, e.g. 6:51.
+        length: z.union([z.string(), z.number()]).optional(),
+        // Optional picture from the film, 16:9. Without it the outline of the country stands in.
+        still: image().optional(),
+      })).default([]),
+      // Optional places on the way, with the distance and the time since the start.
+      stages: z.array(z.object({ place: z.string(), km: z.number(), time: z.string() })).default([]),
       draft: z.boolean().default(false),
     }),
 });

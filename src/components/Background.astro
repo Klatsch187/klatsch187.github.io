@@ -1,0 +1,50 @@
+---
+/**
+ * Studies and work as two timetable posters, like the ones in Swiss stations:
+ * yellow for departures, white for arrivals. Data: src/data/background.json
+ */
+import data from '../data/background.json';
+import { published } from '../lib/site.js';
+import { withBase } from '../lib/paths.js';
+const projects = new Set((await published('projects')).map((p) => p.id));
+const list = (words) => `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
+---
+<div class="posters">
+  {data.columns.map((c, i) => (
+    <div>
+      <section class:list={['poster', i === 0 && 'poster--yellow']} aria-labelledby={`poster-${i}`}>
+        <h3 id={`poster-${i}`}>{c.title}</h3>
+        <ol>
+          {c.entries.map((e) => (
+            <li>
+              <span class="poster__year num">{e.from}{e.to ? <small>to {e.to}</small> : i === 0 && <small>to now</small>}</span>
+              <div>
+                <strong>{e.title}</strong>
+                {e.place && <span>{e.place}</span>}
+                <p>{e.text} {projects.has(e.project) && <a href={withBase(`/projects/#${e.project}`)}>See the project</a>}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+      {i === 0 && <p class="tools">Tools I reach for: {list(data.tools)}. I speak {list(data.languages)}.</p>}
+    </div>
+  ))}
+</div>
+<style>
+  .posters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 2vw, 28px); align-items: start; }
+  .poster { padding: clamp(18px, 2vw, 28px) clamp(18px, 2vw, 30px) 10px; background: #fff; color: #000; border: 2px solid #000; }
+  .poster--yellow { background: var(--sign); }
+  h3 { padding-bottom: 12px; border-bottom: 5px solid #000; font-size: var(--step-3); }
+  li { display: grid; grid-template-columns: 5.4rem minmax(0, 1fr); gap: 4px 18px; padding: 13px 0 10px; }
+  li + li { border-top: 1.5px solid #000; }
+  .poster__year { font-size: 1.75rem; font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; }
+  .poster__year small { display: block; margin-top: 3px; font-size: 0.95rem; font-weight: 400; letter-spacing: 0; }
+  strong { margin-right: 0.6em; font-size: 1.2rem; line-height: 1.3; }
+  li p { margin-top: 2px; line-height: 1.5; }
+  li a { font-weight: 600; text-decoration-color: #000; }
+  .tools { margin-top: 22px; max-width: 58ch; }
+  @media (max-width: 860px) { .posters { grid-template-columns: minmax(0, 1fr); } .tools { margin-bottom: 14px; } }
+  @media (max-width: 560px) { li div > span { display: block; } }
+  @media (max-width: 420px) { li { grid-template-columns: 4.4rem minmax(0, 1fr); gap: 4px 12px; } .poster__year { font-size: 1.45rem; } }
+</style>

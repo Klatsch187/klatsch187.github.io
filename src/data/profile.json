@@ -1,5 +1,5 @@
 {
-  "_README": "Your name, one-liners and links. `quote` closes the About page.",
+  "_README": "Your name, one-liners and links. `sign` is an optional longer label for the signpost on the About page. `quote` closes the About page.",
   "name": "Klatsch187",
   "tagline": "Amateur human, sometime traveler, mostly sports person.",
   "intro": "Sports, side quests, and places worth remembering.",
@@ -12,6 +12,15 @@
     "source": "George Orwell, 1984"
   },
   "links": [
+    {
+      "label": "LinkedIn",
+      "sign": "Write to me on LinkedIn",
+      "url": "https://www.linkedin.com/in/mathias-schmid-04a7a5223/"
+    },
+    {
+      "label": "Instagram",
+      "url": "https://www.instagram.com/mathias.schmid30/"
+    },
     {
       "label": "GitHub",
       "url": "https://github.com/Klatsch187"

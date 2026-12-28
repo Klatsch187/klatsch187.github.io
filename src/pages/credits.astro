@@ -1,0 +1,22 @@
+---
+/** Everything borrowed, as the licences ask. The text is THIRD_PARTY.md. */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHead from '../components/PageHead.astro';
+import { Content } from '../../THIRD_PARTY.md';
+---
+<BaseLayout title="Credits" description="Terrain data, maps, fonts and code from others that this site is built on.">
+  <PageHead name="Credits" map="about">
+    <p>Terrain, maps, fonts and code from other people.</p>
+  </PageHead>
+  <div class="wrap block credits"><Content /></div>
+</BaseLayout>
+<style is:global>
+  .credits { display: grid; gap: 14px; }
+  .credits > * { max-width: 74ch; }
+  .credits h1 { display: none; }
+  .credits h2 { margin-top: 28px; font-size: var(--step-2); }
+  .credits li { position: relative; padding: 3px 0 3px 26px; }
+  .credits li::before { content: ''; position: absolute; left: 3px; top: 12px; width: 9px; height: 9px; background: var(--sign); border: 1.5px solid #000; rotate: 45deg; }
+  .credits pre { max-width: 100%; overflow-x: auto; padding: 18px 20px 14px; background: var(--paper-2) !important; color: var(--ink) !important; font-size: 0.85rem; line-height: 1.5; }
+  .credits pre span { color: inherit !important; }
+</style>

@@ -5,6 +5,7 @@ import Stop from '../components/Stop.astro';
 import Sign from '../components/Sign.astro';
 import profile from '../data/profile.json';
 import config from '../data/ironman-config.json';
+import shelf from '../data/shelf.json';
 import { countries, spaced } from '../lib/countries.js';
 import { inWords, published, sections } from '../lib/site.js';
 import { heroRun, longDate, clock } from '../lib/workouts.js';
@@ -22,6 +23,7 @@ const figures = {
   travel: `${countries.length} countries`,
   projects: projects.length,
   games: games.length,
+  reviews: `${shelf.books.length} books`,
 };
 const links = await sections();
 ---
@@ -43,7 +45,7 @@ const links = await sections();
       </Fragment>
     </Stop>
 
-    <Stop at={0.36} side="left" name="Trips" label="Trips" href={withBase('/travel/')}>
+    <Stop at={0.36} side="left" name="Trips" label="Trips" post="left" href={withBase('/travel/')}>
       <p class="lead">{countries.length} countries so far, measured in a straight line from {profile.home.name}.</p>
       <Fragment slot="signs">
         {farSigns.map((c) => <Sign href={c.href} figure={`${spaced(c.km)} km`}>{c.name}</Sign>)}
@@ -66,7 +68,7 @@ const links = await sections();
       </Fragment>
     </Stop>
 
-    <Stop at={1} side="right" name="Finish" label="Finish">
+    <Stop at={1} side="right" name="Finish">
       <dl class="result">
         <div><dt>Distance</dt><dd>{heroRun.km.toFixed(1)} km</dd></div>
         <div><dt>Moving time</dt><dd>{clock(heroRun.seconds)}</dd></div>

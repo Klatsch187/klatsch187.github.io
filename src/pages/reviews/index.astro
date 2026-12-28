@@ -1,22 +1,27 @@
 ---
 /**
  * Reviews with a category filter, sorting and search. Content comes from
- * src/content/reviews/*.md. As long as every review is a draft, the page says
- * so and stays out of the navigation, the sitemap and search engines.
+ * src/content/reviews/*.md, the shelf below from src/data/shelf.json. As long as
+ * every review is a draft, the page stays out of the navigation, the sitemap and
+ * search engines.
  */
 import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHead from '../../components/PageHead.astro';
 import ReviewCard from '../../components/ReviewCard.astro';
+import Shelf from '../../components/Shelf.astro';
+import Sign from '../../components/Sign.astro';
+import shelf from '../../data/shelf.json';
 import { published } from '../../lib/site.js';
 
 const entries = (await published('reviews')).sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 const rendered = await Promise.all(entries.map(async (entry) => ({ entry, Content: (await render(entry)).Content })));
 const categories = ['All', ...Array.from(new Set(entries.map((e) => e.data.category))).sort()];
 ---
-<BaseLayout title="Reviews" activeNav="reviews" description="Places, objects and everyday discoveries, rated out of five." noindex={entries.length === 0}>
+<BaseLayout title="Reviews" activeNav="reviews" description={`${entries.length} books reviewed, ${shelf.books.length} on the shelf, and the films worth an evening.`} noindex={entries.length === 0}>
   <PageHead name="Reviews" figure={entries.length} map="reviews">
-    <p>{entries.length ? 'Places, objects and everyday discoveries. My opinion, out of five.' : 'Nothing reviewed yet.'}</p>
+    <p>{entries.length ? 'Books I have something to say about, then the whole shelf. My opinion, out of five.' : 'Nothing reviewed yet.'}</p>
+    {entries.length > 0 && <Fragment slot="signs"><Sign href="#shelf" figure={`${shelf.books.length} books`}>The shelf</Sign><Sign href="#films">Films and webtoons</Sign></Fragment>}
   </PageHead>
 
   {entries.length === 0 && import.meta.env.DEV && (
@@ -39,15 +44,35 @@ const categories = ['All', ...Array.from(new Set(entries.map((e) => e.data.categ
             <option value="rating-asc">Worst first</option>
           </select>
         </div>
-        <div class="tabs" role="group" aria-label="Filter by category">
-          {categories.map((cat, i) => <button type="button" class="tab" data-category={cat} aria-pressed={i === 0 ? 'true' : 'false'}>{cat}</button>)}
-        </div>
+        {/* One category needs no filter. */}
+        {categories.length > 2 && (
+          <div class="tabs" role="group" aria-label="Filter by category">
+            {categories.map((cat, i) => <button type="button" class="tab" data-category={cat} aria-pressed={i === 0 ? 'true' : 'false'}>{cat}</button>)}
+          </div>
+        )}
       </div>
       <p class="count" id="reviews-count" aria-live="polite">{entries.length} {entries.length === 1 ? 'review' : 'reviews'}</p>
       <div class="list" id="reviews-grid">
         {rendered.map(({ entry, Content }) => <ReviewCard review={entry}><Content /></ReviewCard>)}
       </div>
-      <p id="reviews-empty" hidden>No review matches. Clear the search or choose "All".</p>
+      <p id="reviews-empty" hidden>No review matches. Clear the search{categories.length > 2 ? ' or choose "All"' : ''}.</p>
+    </section>
+  )}
+
+  {entries.length > 0 && (
+    <section class="wrap block" id="shelf">
+      <div class="block__head"><h2>The shelf</h2><p class="lead">Books I finished since 2021. A bookmark means I wrote something about it.</p></div>
+      <Shelf />
+    </section>
+  )}
+  {entries.length > 0 && (
+    <section class="wrap block" id="films">
+      <div class="block__head"><h2>Films, anime, webtoons</h2><p class="lead">No ratings here. The films are great ones in my book, the rest I simply followed.</p></div>
+      <div class="screens">
+        <div><h3>Films</h3><ul>{shelf.films.map((f) => <li>{f}</li>)}</ul><p class="note">Still to watch: {shelf.toWatch.join(', ')}.</p></div>
+        <div><h3>Anime</h3><ul>{shelf.anime.map((f) => <li>{f}</li>)}</ul></div>
+        <div><h3>Webtoons</h3><ul>{shelf.webtoons.map((f) => <li>{f}</li>)}</ul></div>
+      </div>
     </section>
   )}
 </BaseLayout>
@@ -56,6 +81,10 @@ const categories = ['All', ...Array.from(new Set(entries.map((e) => e.data.categ
   .tools .tabs { grid-column: 1 / -1; }
   .count { margin: 20px 0 24px; color: var(--ink-2); }
   .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 48px clamp(24px, 3vw, 48px); }
+  .screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 40px clamp(24px, 4vw, 64px); }
+  .screens h3 { padding-bottom: 10px; border-bottom: 5px solid var(--sign); }
+  .screens li { padding: 9px 0 6px; border-bottom: 1px solid var(--line); font-weight: 600; }
+  .screens .note { margin-top: 14px; }
   @media (max-width: 560px) { .tools { grid-template-columns: 1fr; } }
 </style>
 <script>

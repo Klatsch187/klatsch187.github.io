@@ -1,4 +1,5 @@
 ---
+import { withBase } from '../lib/paths.js';
 import { sections } from '../lib/site.js';
 import profile from '../data/profile.json';
 const year = new Date().getFullYear();
@@ -7,20 +8,23 @@ const links = await sections();
 <footer class="footer">
   <div class="wrap footer__in">
     <p class="footer__bye">See you out there.</p>
-    <nav aria-label="Footer"><ul>
-      {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
-      {profile.links.map((l) => <li><a href={l.url}>{l.label}</a></li>)}
-      <li><a href="https://github.com/Klatsch187/klatsch187.github.io">Source code</a></li>
-    </ul></nav>
-    <p class="footer__small">Klatsch187, {year}. No cookies, no tracking.</p>
+    <nav aria-label="Footer">
+      <ul>{links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
+      <ul>
+        {profile.links.map((l) => <li><a href={l.url}>{l.label}</a></li>)}
+        <li><a href="https://github.com/Klatsch187/klatsch187.github.io">Source code</a></li>
+      </ul>
+    </nav>
+    <p class="footer__small">Klatsch187, {year}. No cookies, no tracking. <a href={withBase('/credits/')}>Credits</a></p>
   </div>
 </footer>
 <style>
   .footer { position: relative; z-index: 2; background: #000; color: #fff; padding-block: 48px 30px; }
-  .footer__in { display: grid; grid-template-columns: 1fr auto; gap: 28px 40px; align-items: end; }
+  .footer__in { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 28px 64px; align-items: end; }
   .footer__bye { font-size: var(--step-3); font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
-  ul { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+  .footer__bye { white-space: nowrap; }
+  ul { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 24px; }
   ul a { display: inline-block; padding-block: 6px; }
   .footer__small { grid-column: 1 / -1; color: #b9c0c2; font-size: var(--step--1); }
-  @media (max-width: 900px) { .footer__in { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 900px) { .footer__in { grid-template-columns: minmax(0, 1fr); } ul { justify-content: flex-start; } }
 </style>
