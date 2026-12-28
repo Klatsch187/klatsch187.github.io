@@ -6,6 +6,7 @@ const SPORTS = [['swim', 'Swim'], ['bike', 'Bike'], ['run', 'Run']];
 const total = (w) => SPORTS.reduce((sum, [key]) => sum + (w.hours[key] ?? 0), 0);
 const top = Math.max(2, ...weeks.map(total)) * 1.18;
 const day = (iso) => longDate(iso, { day: 'numeric', month: 'short' });
+const few = weeks.length < 7; // then every week gets its date, otherwise every fourth, and on the phone every eighth
 const lines = Array.from({ length: Math.floor(top) }, (_, i) => i + 1).filter((h) => top < 6 || h % 2 === 0);
 ---
 <ul class="key" aria-hidden="true">{SPORTS.map(([key, name]) => <li><i style={`background:var(--${key})`} />{name}</li>)}</ul>
@@ -15,7 +16,7 @@ const lines = Array.from({ length: Math.floor(top) }, (_, i) => i + 1).filter((h
     <div class="week" title={`Week of ${day(w.weekStart)}: ${total(w).toFixed(1)} h`}>
       {total(w) > 0 && <b class="num">{total(w).toFixed(1)}</b>}
       {SPORTS.filter(([key]) => w.hours[key] > 0).map(([key]) => <i style={`height:${(w.hours[key] / top) * 100}%;background:var(--${key})`} />)}
-      {i % 4 === 0 && <span>{day(w.weekStart)}</span>}
+      {(few || i % 4 === 0) && <span class:list={[!few && i % 8 > 0 && 'week__wide']}>{day(w.weekStart)}</span>}
     </div>
   ))}
 </div>
@@ -30,5 +31,5 @@ const lines = Array.from({ length: Math.floor(top) }, (_, i) => i + 1).filter((h
   .week i { width: 100%; max-width: 44px; border: 1.5px solid #000; border-bottom: 0; }
   .week b { line-height: 1.2; }
   .week span { position: absolute; top: calc(100% + 9px); left: 50%; translate: -50% 0; white-space: nowrap; color: var(--ink-2); font-size: var(--step--1); }
-  @media (max-width: 760px) { .weeks__chart { gap: 3px; margin-left: 32px; } .week:not(:nth-of-type(8n + 1)) span { display: none; } .week b { font-size: var(--step--1); } }
+  @media (max-width: 760px) { .weeks__chart { gap: 3px; margin-left: 32px; } .week .week__wide { display: none; } .week b { font-size: var(--step--1); } }
 </style>

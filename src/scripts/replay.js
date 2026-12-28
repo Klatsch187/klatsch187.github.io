@@ -108,7 +108,7 @@ export function createReplay(board) {
       ${view.groups.map((d, k) => (d ? `<path d="${d}" style="fill:${shade(k)}"/>` : '')).join('')}
       <rect class="ahead" x="0" y="0" width="${W}" height="${H}"/></svg>`;
     $('y').innerHTML = view.yTicks.map(([y, text]) => `<span style="top:${y * 100}%">${text}</span>`).join('');
-    $('x').innerHTML = view.xTicks.map(([x, text]) => `<span style="left:${x * 100}%">${text}</span>`).join('');
+    $('x').innerHTML = view.xTicks.map(([x, text]) => `<span style="left:min(${x * 100}%, 100% - 1em)">${text}</span>`).join(''); // the last one keeps off the edge
     head.innerHTML = '<i></i><b></b>';
     $('low').textContent = `${view.hr[0]} bpm`;
     $('high').textContent = `${view.hr[1]} bpm`;

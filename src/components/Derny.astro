@@ -27,12 +27,11 @@ const change = now && now.watt - first.watt;
 ---
 {updated && (
   <section class="wrap block" id="now">
-    <div class="block__head">
-      <h2>Where I am now</h2>
-      <p class="lead">According to <a href={withBase('/projects/')}>Derny</a>, my training app. Updated on {day(updated)}.</p>
-    </div>
-
-    <div class="pair">
+    <div class:list={['pair', 'pair--top', !finishMinutes && 'pair--beside']}>
+      <div class="block__head">
+        <h2>Where I am now</h2>
+        <p class="lead">According to <a href={withBase('/projects/')}>Derny</a>, my training app. Updated on {day(updated)}.</p>
+      </div>
       {now && (
         <div class="part">
           <h3>FTP</h3>
@@ -106,6 +105,10 @@ const change = now && now.watt - first.watt;
 )}
 <style>
   .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(40px, 5vw, 80px); margin-bottom: clamp(48px, 6vw, 80px); }
+  .pair--top { row-gap: clamp(32px, 3vw, 40px); }
+  .pair--top .block__head { align-content: start; margin: 0; }
+  /* Without a finish time, the FTP stands next to the heading. */
+  .pair--top:not(.pair--beside) .block__head { grid-column: 1 / -1; }
   .part { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; }
   .big { font-size: var(--step-4); font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
   .big small { font-size: 0.5em; letter-spacing: 0; }
