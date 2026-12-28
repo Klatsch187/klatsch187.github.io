@@ -14,6 +14,7 @@ import config from '../../data/ironman-config.json';
 import { withBase } from '../../lib/paths.js';
 import { grid, labels, scene, unit } from '../../lib/lake-thun.js';
 import { longDate, workouts } from '../../lib/workouts.js';
+import { overall } from '../../lib/my-levels.js';
 
 const { race } = config;
 const hours = Number(config.goalFinish.split(':')[0]);
@@ -27,11 +28,12 @@ const d = config.raceDistanceKm;
     <Fragment slot="signs">
       <Sign href="#calculator" mountain>What {hours} hours would take</Sign>
       <Sign href="#replay" figure={workouts.length}>Replay a workout</Sign>
+      <Sign href={withBase('/training/character/')} figure={overall !== null ? `Level ${overall}` : undefined}>Character sheet</Sign>
       {derny.updated && <Sign href="#now">Where I am now</Sign>}
       <Sign href={race.url}>Race website</Sign>
     </Fragment>
     <figure class="lake" slot="figure">
-      <Relief code="THUN" {...scene} labels={labels} figures={{ url: withBase('/models/thun.glb'), km: unit }}
+      <Relief code="THUN" {...scene} labels={labels} figures={{ who: 'thun', url: withBase('/models/thun.glb'), km: unit }}
         alt="Terrain model of Lake Thun seen from the north-west: Thun in front, the Eiger, Mönch and Jungfrau behind the lake.">
         {/* Only fetched where the 3D model cannot be shown. */}
         <noscript><img src={withBase('/images/lake-thun-day.webp')} width="1400" height="900" alt="Terrain model of Lake Thun seen from the north-west." /></noscript>

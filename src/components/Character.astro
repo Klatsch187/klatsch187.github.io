@@ -1,0 +1,63 @@
+---
+/**
+ * The athlete on a block of Thun, with a plate beside each part of the body.
+ * `levels`: { swim, bike, run, strength }, 0 to 100 or null without a number.
+ */
+import Relief from './Relief.astro';
+import { withBase } from '../lib/paths.js';
+import { scene, stand } from '../lib/character.js';
+
+const { levels, alt } = Astro.props;
+const STILL = [897, 1200]; // size of the pictures
+// Where each plate points: bone, how far along it, and a shift in metres.
+const PLATES = [
+  { id: 'strength', name: 'Strength', side: 1, at: 'chest 0.02 0.13 0 0.1' },
+  { id: 'swim', name: 'Swim', side: -1, at: 'arm 0.95 0 0 0' },
+  { id: 'bike', name: 'Bike', side: 1, at: 'leg 0.42 0 0 0.05' },
+  { id: 'run', name: 'Run', side: -1, at: 'shin 0.4 0 0 0' },
+];
+---
+<Relief code="THUN" {...scene} figures={{ who: 'athlete', url: withBase('/models/athlete.bin'), ...stand, levels }} alt={alt}>
+  {/* Only fetched where the 3D model cannot be shown. Without colours, because those change. */}
+  <noscript><img src={withBase('/images/athlete-day.webp')} width={STILL[0]} height={STILL[1]} alt={alt} /></noscript>
+  <template data-still>
+    <img class="still still--day" src={withBase('/images/athlete-day.webp')} width={STILL[0]} height={STILL[1]} alt={alt} />
+    <img class="still still--night" src={withBase('/images/athlete-night.webp')} width={STILL[0]} height={STILL[1]} alt="" loading="lazy" />
+  </template>
+  <div class="plates" slot="over">
+    {PLATES.map((p) => (
+      <a class={`plate-tag plate-tag--${p.id}`} href={`#${p.id}`} data-plate={p.at} data-side={p.side} data-move={p.id}>
+        {p.name} <b>{levels[p.id] ?? '–'}</b>
+      </a>
+    ))}
+  </div>
+</Relief>
+<style>
+  :global(.still) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  :global(:root[data-theme='dark'] .still--day), :global(:root[data-theme='light'] .still--night) { display: none; }
+  .plates { position: absolute; z-index: 2; inset: -7%; visibility: hidden; pointer-events: none; }
+  :global(.relief[data-live]) .plates { visibility: visible; }
+  .plate-tag {
+    position: absolute; left: 0; top: 0; display: flex; gap: 0.6em; padding: 5px 11px 2px; border: 2px solid #000; background: #fff; color: #000;
+    font-weight: 700; font-size: 1.1rem; line-height: 1.3; white-space: nowrap; text-decoration: none; opacity: 0; transition: opacity 300ms; pointer-events: auto;
+  }
+  .plate-tag b { font-variant-numeric: tabular-nums; }
+  /* The line to the body ends in a dot. */
+  .plate-tag::before, .plate-tag::after { content: ''; position: absolute; top: 50%; background: #000; pointer-events: none; }
+  .plate-tag::before, .plate-tag::after { transition: opacity 300ms; }
+  .plate-tag::before { width: calc(var(--lead, 0px) + 2px); height: 2px; margin-top: -1px; }
+  .plate-tag::after { width: 9px; height: 9px; margin-top: -4.5px; border: 1.5px solid #fff; border-radius: 50%; box-sizing: content-box; }
+  .plate-tag[data-side='-1']::before { left: 100%; }
+  .plate-tag[data-side='-1']::after { left: calc(100% + var(--lead, 0px) - 4px); }
+  .plate-tag[data-side='1']::before { right: 100%; }
+  .plate-tag[data-side='1']::after { right: calc(100% + var(--lead, 0px) - 4px); }
+  .plate-tag.is-off::before, .plate-tag.is-off::after { opacity: 0; }
+  .plate-tag--swim { background: var(--swim); color: #fff; }
+  .plate-tag--bike { background: var(--bike); }
+  .plate-tag--run { background: var(--run); color: #fff; }
+  .plate-tag--strength { background: var(--strength); color: #fff; }
+  :global(:root[data-theme='dark']) .plate-tag::before { background: #fff; }
+  :global(:root[data-theme='dark']) .plate-tag::after { border-color: #fff; }
+  .plate-tag:hover, .plate-tag:focus-visible { background: #000; color: var(--sign); outline-color: var(--sign); }
+  @media (max-width: 860px) { .plate-tag { padding: 4px 8px 1px; font-size: 0.95rem; border-width: 1.5px; } }
+</style>

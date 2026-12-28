@@ -97,7 +97,7 @@ function daylight({ nx, ny, height }, rise, sun) {
 }
 
 export async function createRelief(canvas, {
-  url, grid, outline = null, inset = null, box, light = [-0.85, 0.62, 0.12], view = {}, theme = 'light', labels = [], hazy = 0, alpine = false, dress,
+  url, grid, outline = null, inset = null, box, light = [-0.85, 0.62, 0.12], view = {}, theme = 'light', labels = [], hazy = 0, alpine = false, thick = 0.028, keep = [], dress,
 }) {
   const bytes = await new Response((await fetch(url)).body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
   const coarse = decodeRelief(new Uint8Array(bytes), grid);
@@ -167,7 +167,10 @@ export async function createRelief(canvas, {
   }
   // Only the cells inside the border, widened by one so that no gap opens at the edge.
   const near = (() => {
-    if (!outline) return () => true;
+    if (!outline) {
+      const reach = (from, size, at) => at >= from - step && at <= from + size;
+      return (i, j) => reach(bx, bw, gx + shift + i * step) && reach(by, bh, gy + shift + j * step);
+    }
     const c = sheet(1, (g, shape) => { g.fill(shape); g.lineWidth = cell * 2.4; g.stroke(shape); });
     const data = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
     return (i, j) => data[(clamp(Math.round(gy + shift + (j + 0.5) * step - by + 4), 0, c.height - 1) * c.width + clamp(Math.round(gx + shift + (i + 0.5) * step - bx + 4), 0, c.width - 1)) * 4 + 3] > 60;
@@ -187,7 +190,7 @@ export async function createRelief(canvas, {
   let lowest = Infinity;
   for (const ring of cut) for (const [x, y] of ring) lowest = Math.min(lowest, heightAt(x, y));
   // Thickness of the slab below the lowest point of its edge.
-  const foot = Math.max(bw, bh) * 0.028;
+  const foot = Math.max(bw, bh) * thick;
   const floor = lowest * lift - foot;
   Object.assign(uniforms, {
     uInk: { value: 0.5 }, uGroundStrength: { value: 0.4 }, uNight: { value: 0 }, uHazy: { value: hazy }, uFar: { value: new Vector2(0, 1) },
@@ -366,7 +369,7 @@ export async function createRelief(canvas, {
     const all = [...cut, ...(inset ? ringsOf(inset) : [])].flat(), skip = Math.max(1, Math.floor(all.length / 120));
     for (const [x, y] of corners(all)) hull.push([x - cx, floor - lowest * lift, y - cy]);
     for (let i = 0; i < all.length; i += skip) hull.push([all[i][0] - cx, (heightAt(...all[i]) - lowest) * lift, all[i][1] - cy]);
-    for (const l of labels) hull.push([l.x - cx, (heightAt(l.x, l.y) - lowest) * lift + (l.above ?? 0), l.y - cy]);
+    for (const l of [...labels, ...keep]) hull.push([l.x - cx, (heightAt(l.x, l.y) - lowest) * lift + (l.above ?? 0), l.y - cy]);
   }
   let width = 1, tall = 1, alive = true;
   let waiting = 0, driven = false; // the animation frame that is due, and whether the opening draws by itself
@@ -516,6 +519,8 @@ export async function createRelief(canvas, {
     wake() { if (!listeners.length) return; until = performance.now() + 20000; slow = 16; invalidate(); },
     visible(yes) { seen = yes; if (yes) invalidate(); },
     get open() { return open; },
+    get size() { return [width, tall]; },
+    camera,
     /** Pixels per drawing unit in the middle of the block. */
     get scale() { return pixels; },
     /** Rises out of the map. */

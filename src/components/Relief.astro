@@ -3,12 +3,13 @@
  * Real terrain you can turn: a country cut out along its border, or a plain
  * block. The slot holds the flat drawing, which stays if there is no WebGL.
  * Heights: public/relief and src/data/relief.json, or `grid` and `src`.
+ * What stands on it: `figures`. The slot "over" lies on top of the model.
  */
 import { reliefFor } from '../lib/relief-data.js';
 import { withBase } from '../lib/paths.js';
 
-const { code, grid = reliefFor(code), src = withBase(`/relief/${code?.toLowerCase()}.bin`), box, labels = [], alt, view, light, alpine, hazy, figures } = Astro.props;
-const options = grid && { url: src, grid, box, view, light, alpine, hazy, figures };
+const { code, grid = reliefFor(code), src = withBase(`/relief/${code?.toLowerCase()}.bin`), box, labels = [], alt, view, light, alpine, hazy, thick, keep, figures } = Astro.props;
+const options = grid && { url: src, grid, box, view, light, alpine, hazy, thick, keep, figures };
 ---
 <div class="relief" data-relief={options && JSON.stringify(options)}>
   <div class="relief__flat"><slot /></div>
@@ -22,6 +23,7 @@ const options = grid && { url: src, grid, box, view, light, alpine, hazy, figure
           </span>
         ))}
       </div>
+      <slot name="over" />
     </Fragment>
   )}
 </div>
@@ -51,6 +53,11 @@ const options = grid && { url: src, grid, box, view, light, alpine, hazy, figure
 
 <script>
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** What can stand on a block. */
+  const WHO = {
+    thun: () => import('../scripts/thun.js').then((m) => m.dressThun),
+    athlete: () => import('../scripts/athlete.js').then((m) => m.dressAthlete),
+  };
 
   /** Without 3D: the picture that belongs to this model, if there is one. */
   function still(root) {
@@ -63,7 +70,7 @@ const options = grid && { url: src, grid, box, view, light, alpine, hazy, figure
     if (!window.DecompressionStream || !document.createElement('canvas').getContext('webgl2')) return still(root);
     const { figures, ...options } = JSON.parse(root.dataset.relief);
     const canvas = root.querySelector('canvas');
-    const [{ createRelief }, thun] = await Promise.all([import('../scripts/relief.js'), figures ? import('../scripts/thun.js') : null]);
+    const [{ createRelief }, dressed] = await Promise.all([import('../scripts/relief.js'), figures && WHO[figures.who]()]);
     const labels = [...root.querySelectorAll('.spot')].filter((el) => el.offsetWidth).map((el) => ({
       el, x: +el.dataset.x, y: +el.dataset.y, above: +(el.dataset.above ?? 0), weight: +(el.dataset.weight ?? 0), stem: +(el.dataset.stem ?? 26), lean: +(el.dataset.lean ?? 0),
     }));
@@ -72,7 +79,7 @@ const options = grid && { url: src, grid, box, view, light, alpine, hazy, figure
       outline: root.querySelector('[data-outline]')?.getAttribute('d') ?? null,
       inset: root.querySelector('[data-inset]')?.getAttribute('d') ?? null,
       theme: document.documentElement.dataset.theme,
-      dress: thun && (async (api) => { await thun.dressThun(figures.url, figures.km)(api); if (calm) api.invalidate(); else api.wake(); }),
+      dress: dressed && (async (api) => { await dressed(figures, root, calm)(api); if (calm) api.invalidate(); else api.wake(); }),
     });
 
     addEventListener('themechange', (e) => block.setTheme(e.detail.theme));

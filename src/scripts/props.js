@@ -58,7 +58,7 @@ export async function loadProps(url, material) {
 
 // ---- running ------------------------------------------------------------------
 // Joint angles in degrees over one stride. 0 is the moment the foot lands.
-const STRIDE = {
+export const STRIDE = {
   hip: [[0, 30], [0.15, 12], [0.36, -21], [0.5, -10], [0.68, 28], [0.84, 45], [1, 30]],
   knee: [[0, 14], [0.15, 38], [0.36, 13], [0.5, 64], [0.65, 106], [0.84, 54], [0.95, 17], [1, 14]],
   ankle: [[0, 4], [0.15, 18], [0.36, -28], [0.5, -20], [0.72, 2], [1, 4]],
@@ -66,7 +66,7 @@ const STRIDE = {
   elbow: [[0, 82], [0.5, 104], [1, 82]],
 };
 const rad = Math.PI / 180;
-function joint(keys, t) {
+export function joint(keys, t) {
   t -= Math.floor(t);
   let i = 1;
   while (keys[i][0] < t) i++;

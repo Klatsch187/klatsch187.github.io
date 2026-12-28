@@ -1,0 +1,15 @@
+{
+  "_README": "What I lift. One line per change, newest last; only the last line of an exercise counts, and an exercise without a line isn't shown. `kg` is the bar with its plates, one dumbbell if `dumbbells` is true, or for pull-ups the extra weight for one repetition. This file is public, so no body weight.",
+  "squat": [
+    { "date": "2026-12-28", "kg": 120, "reps": 8, "sets": 3 }
+  ],
+  "bench": [
+    { "date": "2026-12-28", "kg": 46, "reps": 8, "sets": 2, "dumbbells": true }
+  ],
+  "press": [
+    { "date": "2026-12-28", "kg": 36, "reps": 8, "sets": 2, "dumbbells": true }
+  ],
+  "pullups": [
+    { "date": "2026-12-28", "kg": 50, "reps": 1, "sets": 1 }
+  ]
+}

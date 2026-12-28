@@ -1,0 +1,104 @@
+---
+/**
+ * Everyone who finished, as a mountain: slow on the left, fast on the right, and
+ * as high as many came in at that time. The coloured part is behind me.
+ * Moving over it reads out any other time.
+ */
+import { withBase } from '../lib/paths.js';
+import { ahead, hours, ridge } from '../lib/character.js';
+import { formatHM as hm } from '../lib/ironman.js';
+
+const { times, me, goal, name, map = 'training', step = 1800, big = false } = Astro.props;
+// From the slowest to the fastest, with me and the goal inside and some air on both sides.
+const known = [times[0], times[100], me, goal].filter(Boolean);
+const air = (Math.max(...known) - Math.min(...known)) * 0.05;
+const range = [Math.max(...known) + air, Math.min(...known) - air];
+const x = (t) => (range[0] - t) / (range[0] - range[1]);
+const line = ridge(times, range);
+const height = (at) => { const i = Math.min(line.length - 2, Math.max(0, Math.floor(at * (line.length - 1)))); return line[i][1] + (line[i + 1][1] - line[i][1]) * (at * (line.length - 1) - i); };
+const pc = (v) => `${(v * 100).toFixed(2)}%`;
+const shape = (points) => `polygon(${points.map(([a, b]) => `${pc(a)} ${pc(1 - b)}`).join(', ')}, ${pc(points.at(-1)[0])} 100%, ${pc(points[0][0])} 100%)`;
+const mark = me ? x(me) : 0;
+const middle = times[50];
+const ticks = hours(range, step).filter((t) => x(t) > 0.03 && x(t) < 0.97 && Math.abs(x(t) - x(middle)) > (big ? 0.06 : 0.13));
+const level = me && Math.round(ahead(me, times));
+// The plates point away from each other.
+const flip = { me: goal ? mark < x(goal) && mark > 0.27 : mark > 0.6, goal: goal && x(goal) > 0.7 && !(mark > x(goal)) };
+const mine = me ? [...line.filter(([a]) => a < mark), [mark, height(mark)]] : [];
+---
+<div class:list={['mountain', big && 'mountain--big']} data-mountain={JSON.stringify({ times, range })} style={`--map:url("${withBase(`/contours/${map}.svg`)}")`}>
+  <div class="air">
+    <div class="land" style={`clip-path:${shape(line)}`}></div>
+    {me && <div class="land land--mine" style={`clip-path:${shape(mine)}`}></div>}
+    {goal && (
+      <div class:list={['pole pole--goal', flip.goal && 'pole--left']} style={`left:${pc(x(goal))}`}><span class="plate-small">The plan <b class="num">{hm(goal)}</b></span></div>
+    )}
+    {me && (
+      <div class:list={['pole', flip.me && 'pole--left']} style={`left:${pc(mark)};--up:${pc(height(mark))}`}>
+        <span class="plate-small">Me <b class="num">{hm(me)}</b></span><i class="me"></i>
+      </div>
+    )}
+    <div class="read" data-read hidden><span class="plate-small plate-small--read" aria-hidden="true"><b class="num" data-time></b> <span data-level></span></span></div>
+    <input type="range" min="0" max="400" value={Math.round(mark * 400)} aria-label={`${name}: read the level for another time`} aria-valuetext={me ? `${hm(me)}, level ${level}` : ''} />
+  </div>
+  <div class="axis num" aria-hidden="true">
+    {ticks.map((t) => <span class:list={[Math.abs(x(t) - x(middle)) < 0.15 && 'near']} style={`left:${pc(x(t))}`}>{hm(t)}</span>)}
+    <span class="axis__middle" style={`left:${pc(x(middle))}`}><b>{hm(middle)}</b>the middle</span>
+  </div>
+</div>
+<style>
+  .mountain { --tall: 190px; }
+  .mountain--big { --tall: clamp(230px, 27vw, 370px); }
+  .air { position: relative; height: calc(var(--tall) + 46px); border-bottom: 2px solid var(--ink); }
+  .land { position: absolute; inset: auto 0 0; height: var(--tall); background: var(--meadow); }
+  .land::before { content: ''; position: absolute; inset: 0; background: var(--contour); -webkit-mask: var(--map) center / cover; mask: var(--map) center / cover; }
+  .land--mine { background: var(--track, var(--sign)); }
+  .land--mine::before { background: #000; opacity: 0.22; }
+
+  .pole { position: absolute; bottom: 0; width: 2px; height: calc(var(--tall) + 12px); margin-left: -1px; background: var(--ink); }
+  .plate-small { position: absolute; bottom: 100%; left: -2px; padding: 3px 9px 0; border: 2px solid #000; background: #fff; color: #000; font-weight: 700; font-size: 1rem; line-height: 1.45; white-space: nowrap; }
+  .plate-small b { margin-left: 0.25em; }
+  .pole--left .plate-small { left: auto; right: -2px; }
+  .pole--goal { background: repeating-linear-gradient(var(--ink) 0 6px, transparent 6px 10px); }
+  .pole--goal .plate-small { background: var(--sign); }
+  .me { position: absolute; left: -10px; bottom: calc(var(--up) * var(--tall) / (var(--tall) + 12px) - 10px); width: 22px; height: 22px; background: var(--sign); border: 2px solid #000; rotate: 45deg; }
+
+  .read { position: absolute; inset: 0 auto 0 0; width: 2px; margin-left: -1px; background: var(--ink); pointer-events: none; }
+  .plate-small--read { bottom: auto; top: 0; left: 0; translate: var(--shift, -50%) 0; border-color: var(--ink); background: var(--ink); color: var(--paper); font-weight: 600; }
+  .plate-small--read b { margin: 0 0.35em 0 0; }
+  input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: crosshair; touch-action: pan-y; }
+  .air:has(input:focus-visible) { outline: 3px solid var(--blue); outline-offset: 3px; }
+
+  .axis { position: relative; height: 52px; color: var(--ink-2); font-size: var(--step--1); }
+  .axis span { position: absolute; top: 7px; translate: -50% 0; white-space: nowrap; }
+  @media (max-width: 860px) { .axis .near { display: none; } }
+  .axis__middle { display: grid; justify-items: center; line-height: 1.35; color: var(--ink); }
+  .axis__middle::before { content: ''; position: absolute; top: -9px; width: 2px; height: 8px; background: var(--ink); }
+</style>
+<script>
+  import { ahead } from '../lib/character.js';
+  import { formatHM as hm } from '../lib/ironman.js';
+
+  for (const root of document.querySelectorAll('[data-mountain]')) {
+    const { times, range } = JSON.parse(root.dataset.mountain);
+    const input = root.querySelector('input'), read = root.querySelector('[data-read]');
+    const show = (at) => {
+      const t = Math.round((range[0] + (range[1] - range[0]) * at) / 60) * 60, level = Math.round(ahead(t, times));
+      read.hidden = false;
+      read.style.left = `${at * 100}%`;
+      read.style.setProperty('--shift', `${-100 * at}%`);
+      read.querySelector('[data-time]').textContent = hm(t);
+      read.querySelector('[data-level]').textContent = `level ${level}`;
+      input.setAttribute('aria-valuetext', `${hm(t)}, level ${level}`);
+    };
+    const hide = () => { if (!input.matches(':focus-visible')) read.hidden = true; };
+    input.addEventListener('input', () => show(input.value / 400));
+    input.addEventListener('focus', () => { if (input.matches(':focus-visible')) show(input.value / 400); });
+    input.addEventListener('blur', hide);
+    input.addEventListener('pointermove', (e) => {
+      const r = input.getBoundingClientRect();
+      show(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)));
+    });
+    input.addEventListener('pointerleave', hide);
+  }
+</script>

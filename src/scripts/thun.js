@@ -15,7 +15,7 @@ const ROUNDS = {
   runner: { x: 8.6, y: 11.4, rx: 1.4, ry: 0.7, lean: 50, seconds: 26, scale: 15 },
 };
 
-export const dressThun = (url, km) => async (api) => {
+export const dressThun = ({ url, km }) => async (api) => {
   const props = await loadProps(url, propMaterial(api.uniforms));
   const add = (name, scale) => {
     const model = props.copy(name);

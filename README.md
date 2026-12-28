@@ -8,6 +8,7 @@ country I have been to is cut out of its real mountains.
 | --- | --- |
 | `/` | Opens as a contour map, tilts into a landscape, and a runner follows a real run as you scroll |
 | `/training/` | Lake Thun as a terrain model, a finish time calculator, workouts you can replay, the climb so far |
+| `/training/character/` | How fast I am and what I lift, compared with others of my age, on an athlete that fills up with colour |
 | `/travel/` | A globe with a departure board, films, plus one page per visited country with its terrain in 3D |
 | `/projects/` | Things I built |
 | `/games/` | Reaction Time and Memory Match |
@@ -53,6 +54,8 @@ never reach the published site.
 | Traits in the mountain range | `src/data/traits.json` |
 | Race, goal, pace assumptions | `src/data/ironman-config.json` |
 | Workouts | run `npm run import:coros`, see below |
+| Gym numbers | one line per change in `src/data/gym.json`, see [Character sheet](#character-sheet) |
+| Who the levels are measured against | `src/data/field.json` and `src/data/strength.json`, see [Character sheet](#character-sheet) |
 | Where I am now (FTP, plan, trainer rides) | nothing by hand, see [Numbers from Derny](#numbers-from-derny) |
 | Games | `src/games/`, see [its README](src/games/README.md) |
 | Texts on the homepage | `src/pages/index.astro` |
@@ -139,6 +142,25 @@ importer copies a fixed list of fields, and two tests fail if a location turns
 up. One thing to know: somebody determined could try to match an elevation
 profile against a map. If that bothers you, remove `alt` from `workoutTrace` in
 `scripts/import-coros.mjs`; the homepage then needs another source of hills.
+
+## Character sheet
+
+A level is a place in a crowd: level 40 is ahead of 40 out of 100 people.
+
+- **Swim, bike, run and the whole race** come from the newest workouts, with the
+  sum of the race calculator, against everyone aged 18 to 24 who finished in
+  Thun. `src/data/field.json` holds their times. For a new year, download the
+  results named in `scripts/make-field.mjs` and run it.
+- **The gym** is measured against gym goers aged 20 to 29, numbers in
+  `src/data/strength.json`. My own are in `src/data/gym.json`: the last line of an
+  exercise counts, and an exercise without a line isn't shown. A set of several
+  repetitions is turned into the weight for one, two dumbbells count as one barbell,
+  and for pull-ups only the extra weight counts. Nothing is measured against body
+  weight, and it must not be: with it, weight could be worked out.
+- **The party tricks** follow `src/data/side-quests.json`: a quest that moves to
+  `done` gets its tick.
+
+The athlete is made by `scripts/blender/athlete.py`.
 
 ## Numbers from Derny
 

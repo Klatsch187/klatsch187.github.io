@@ -31,6 +31,20 @@ are pictures, not maps to walk by.
   [mledoze/countries](https://github.com/mledoze/countries), made available under the
   [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
 
+## The character sheet
+
+- IRONMAN results: [A dataset of 3.6 million IRONMAN triathlon records with transition
+  times (2002-2026)](https://doi.org/10.5281/zenodo.23421027), version 4.0.0,
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Described in Seffrin et al.,
+  [Sci 2026, 8(9), 265](https://doi.org/10.3390/sci8090265). Only the finishers aged 18 to
+  24 in Thun are used, reduced to 101 times per leg.
+- Gym numbers: [Powered by FitnessVolt](https://fitnessvolt.com/strength-standards/),
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), from the gym dataset of
+  Symmetric Strength. Men and women are put together, and of the pull-ups only the
+  extra weight is used.
+- The athlete's body is mixed from the shapes of
+  [MakeHuman](https://github.com/makehumancommunity/mpfb2) (CC0).
+
 ## Libraries and fonts
 
 - [three.js](https://threejs.org) (MIT) draws everything in 3D, [D3](https://d3js.org) (ISC)

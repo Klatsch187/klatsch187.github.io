@@ -1,0 +1,71 @@
+---
+/** One exercise as a scale: a barbell, a dumbbell or a bar to pull up on, loaded with what I lift. */
+import { plates } from '../lib/character.js';
+
+const { lift } = Astro.props;
+const { id, name, set, max, marks, level } = lift;
+const kind = id === 'pullups' ? 'pull' : set.dumbbells ? 'dumbbell' : 'barbell';
+// The bar runs from the empty barbell to a bit more than nine out of ten manage.
+const from = kind === 'pull' ? 0 : 20, to = Math.max(marks[3], max) * 1.06;
+const x = (kg) => `left:${(((kg - from) / (to - from)) * 100).toFixed(2)}%`;
+const plus = kind === 'pull' ? '+' : '';
+const load = plates(kind === 'pull' ? set.kg : (set.kg - 20) / 2);
+// Heights and widths of real plates, a little simplified: [height in %, width in px, colour].
+const LOOK = { 25: [100, 15, 'red'], 20: [100, 13, 'blue'], 15: [86, 12, 'yellow'], 10: [70, 11, 'green'], 5: [50, 9, 'white'], 2.5: [40, 7, 'red'], 1.25: [32, 6, 'white'] };
+const plate = (p) => ({ class: `p p--${LOOK[p][2]}`, style: `--h:${LOOK[p][0]}%;--w:${LOOK[p][1]}px` });
+const sets = set.sets > 1 ? `${set.sets} sets of ${set.reps}` : set.reps > 1 ? `${set.reps} times` : 'Once';
+---
+<li class={`lift lift--${kind}`}>
+  <div class="lift__head">
+    <h3>{name}</h3>
+    <p class="lift__level">Level <b class="num">{level}</b></p>
+  </div>
+  <div class="bell">
+    {['left', 'right'].map((side) => (
+      <div class={`side side--${side}`} aria-hidden="true">
+        {kind === 'barbell' && load.map((p) => <i {...plate(p)}></i>)}
+        {kind === 'dumbbell' && <b class="head num">{set.kg}</b>}
+      </div>
+    ))}
+    <div class="shaft">
+      {marks.slice(0, 3).map((m, i) => <span class="tick num" style={x(m)}><b>{plus}{Math.round(m)}</b>{['¼', '½', '¾'][i]}</span>)}
+      <span class="mine" style={x(max)}>
+        <b class="plate-small num">{plus}{max} kg</b>
+        {kind === 'pull' && <span class="hang" aria-hidden="true">{load.map((p) => <i {...plate(p)}></i>)}</span>}
+        <i class="me"></i>
+      </span>
+    </div>
+  </div>
+  <p class="note">{kind === 'pull' ? `${sets}, with ${set.kg} kg extra.` : `${sets} with ${set.kg} kg${set.dumbbells ? ' dumbbells' : ''}.${set.reps > 1 ? ` Once would be about ${max} kg${set.dumbbells ? ' for both' : ''}.` : ''}`}</p>
+</li>
+<style>
+  .lift { display: grid; gap: 10px; align-content: start; }
+  .lift__head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+  .lift__level { font-size: var(--step-1); font-weight: 700; }
+  .bell { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; height: 150px; }
+  .side { grid-area: 1 / 3; display: flex; align-items: center; height: 118px; padding-right: 26px; background: linear-gradient(var(--steel), var(--steel)) 0 50% / 100% 12px no-repeat; --steel: var(--pole); }
+  .side--left { grid-column: 1; flex-direction: row-reverse; padding: 0 0 0 26px; }
+  .p { width: var(--w); height: var(--h); margin-inline: 1px; border: 2px solid #000; }
+  .p--red { background: #d8232a; } .p--blue { background: #0a6eb4; } .p--yellow { background: #ffc800; } .p--green { background: #3f7d4e; } .p--white { background: #fff; }
+
+  .lift--dumbbell .side { padding: 0; }
+  .head { display: grid; place-items: center; width: 62px; height: 88px; padding-top: 4px; border: 2px solid #000; background: #000; color: #fff; font-size: var(--step-1); line-height: 1; }
+  :global(:root[data-theme='dark']) .head { border-color: var(--line); }
+
+  /* Two posts instead of the ends of a barbell, and the extra weight on a chain. */
+  .lift--pull .bell { align-items: start; }
+  .lift--pull .side { width: 14px; height: 116px; margin-top: 34px; padding: 0; background: var(--steel); }
+  .lift--pull .shaft { margin: 46px 0 0; }
+  .lift--pull .shaft::before, .lift--pull .shaft::after { content: none; }
+  .hang { position: absolute; top: 0; left: 0; display: flex; align-items: center; height: 94px; padding-top: 34px; translate: -50% 0; background: repeating-linear-gradient(var(--pole) 0 6px, transparent 6px 9px) 50% 0 / 4px 38px no-repeat; }
+
+  .shaft { grid-area: 1 / 2; position: relative; height: 6px; margin-inline: 3px; background: var(--pole); }
+  .shaft::before, .shaft::after { content: ''; position: absolute; top: -8px; width: 8px; height: 22px; background: var(--pole); }
+  .shaft::before { left: -3px; } .shaft::after { right: -3px; }
+  .tick { position: absolute; top: 18px; display: grid; justify-items: center; translate: -50% 0; color: var(--ink-2); font-size: var(--step--1); line-height: 1.35; white-space: nowrap; }
+  .tick::before { content: ''; position: absolute; top: -18px; width: 2px; height: 14px; background: var(--ink); }
+  .tick b { color: var(--ink); font-weight: 600; }
+  .mine { position: absolute; top: 50%; }
+  .me { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; background: var(--sign); border: 2px solid #000; rotate: 45deg; }
+  .plate-small { position: absolute; bottom: 20px; left: 0; translate: -50% 0; padding: 3px 9px 0; border: 2px solid #000; background: #fff; color: #000; font-size: 1.1rem; line-height: 1.4; white-space: nowrap; }
+</style>

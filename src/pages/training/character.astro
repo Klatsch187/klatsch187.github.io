@@ -1,0 +1,175 @@
+---
+/** The character sheet: how fit I am, compared with others of my age. The sums are in src/lib/character.js. */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHead from '../../components/PageHead.astro';
+import Sign from '../../components/Sign.astro';
+import Character from '../../components/Character.astro';
+import Mountain from '../../components/Mountain.astro';
+import Barbell from '../../components/Barbell.astro';
+import config from '../../data/ironman-config.json';
+import field from '../../data/field.json';
+import strength from '../../data/strength.json';
+import quests from '../../data/side-quests.json';
+import { TRICKS, ahead, markAt, people } from '../../lib/character.js';
+import { crowd, levels, lifts, me, newest, overall } from '../../lib/my-levels.js';
+import { LEGS } from '../../lib/race.js';
+import { formatHM as hm, parseHMS } from '../../lib/ironman.js';
+import { clock, longDate } from '../../lib/workouts.js';
+import { withBase } from '../../lib/paths.js';
+
+const goal = parseHMS(config.goalFinish);
+const NAMES = { swim: 'Swim', bike: 'Bike', run: 'Run' };
+const DONE = { swim: 'my swim', bike: 'my ride', run: 'my run' };
+const STEP = { swim: 900, bike: 3600, run: 3600 };
+const RACE = [...LEGS.map((leg) => [leg, NAMES[leg]]), ['finish', 'Finish']];
+/** 5864 → "1 h 38", the way a signpost says it. */
+const walk = (s) => { const m = Math.round(s / 60); return `${Math.floor(m / 60)}&nbsp;h&nbsp;${String(m % 60).padStart(2, '0')}`; };
+const fade = Math.round((config.model.paceFactors.run - 1) * 100);
+const tricks = TRICKS.map((name) => ({ name, done: quests.done.includes(name) }));
+const kilos = (id, kg) => `${id === 'pullups' ? '+' : ''}${Math.round(kg)} kg`;
+---
+<BaseLayout title="Character sheet" activeNav="training" description={`How fast I swim, ride and run and how much I lift, compared with others of my age.`}>
+  <PageHead name="Character sheet" figure={overall !== null ? `Level ${overall}` : undefined} map="training">
+    <p>Level 40 means ahead of 40 out of 100 finishers aged {field.ages} in {config.race.location.split(',')[0]}. The better I get, the more of me is coloured in.</p>
+    <Fragment slot="signs">
+      {LEGS.map((leg) => <Sign href={`#${leg}`} figure={me[leg] && walk(me[leg])} data-move={leg}>{NAMES[leg]}</Sign>)}
+      <Sign href="#strength" data-move="strength">Gym</Sign>
+      <Sign href={withBase('/training/')}>Road to Thun</Sign>
+    </Fragment>
+    <figure class="stage" slot="figure">
+      <Character levels={levels} alt={`An athlete of white plaster standing on Thun. Coloured in so far: ${Object.entries(levels).map(([k, v]) => `${k} ${v ?? 'nothing yet'}`).join(', ')}, out of 100.`} />
+      <figcaption>Me, on top of Thun. Terrain ©&nbsp;swisstopo.<span class="live-only"> Drag to turn, or point at a sign.</span></figcaption>
+    </figure>
+  </PageHead>
+
+  <section class="wrap block" id="race">
+    <div class="top">
+      <div class="block__head">
+        <h2>The whole race</h2>
+        <p class="lead">{field.finishers.toLocaleString('en')} people aged {field.ages} have finished in Thun since {field.years[0]}. The higher the mountain, the more of them at that time.</p>
+      </div>
+      {overall !== null && <p class="big">Level <b class="num">{overall}</b></p>}
+    </div>
+    <Mountain big name="The whole race" times={field.times.finish} me={me.finish} goal={goal} step={3600} />
+    <p class="after">I would need {clock(me.finish)} at the pace of my latest swim, ride and run. {overall} out of 100 are slower. The plan of {goal / 3600} hours would be level {Math.round(ahead(goal, field.times.finish))}.</p>
+
+    <div class="legs">
+      {LEGS.map((leg) => (
+        <article class={`leg leg--${leg}`} id={leg}>
+          <div class="leg__head"><h3>{NAMES[leg]}</h3><span>{config.raceDistanceKm[leg]} km</span></div>
+          <p class="leg__level">Level <b class="num">{levels[leg] ?? '–'}</b></p>
+          <Mountain name={NAMES[leg]} times={field.times[leg]} me={me[leg]} step={STEP[leg]} />
+          <p class="note">{newest[leg] ? `From ${DONE[leg]} on ${longDate(newest[leg].date)}, held for the whole distance${leg === 'run' && fade ? ` and ${fade}% slower for tired legs` : ''}.` : 'No workout imported yet.'}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="gym" id="strength">
+    <div class="wrap block">
+      <div class="top">
+        <div class="block__head">
+          <h2>In the gym</h2>
+          <p class="lead">What I could lift once, against {Math.floor(Math.min(...Object.values(crowd).map(people)) / 1e5) * 100},000 gym goers aged {strength.ages}.</p>
+          <p class="note">The marks on the bars: what a quarter, half and three quarters of them stay under, in kg. For pull-ups only the extra weight counts. {lifts.date && `My numbers are from ${longDate(lifts.date).replaceAll(' ', '\u00a0')}.`}</p>
+        </div>
+        {lifts.level !== null && <p class="big">Level <b class="num">{lifts.level}</b></p>}
+      </div>
+      <ul class="lifts">{lifts.list.map((lift) => <Barbell lift={lift} />)}</ul>
+      <div class="tricks">
+        <div class="tricks__head"><h3>Party tricks</h3><p>{tricks.filter((t) => t.done).length} of {tricks.length}</p></div>
+        <ul>
+          {tricks.map((t) => (
+            <li class:list={[t.done && 'is-done']}>
+              <svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1.5" y="1.5" width="27" height="27" />{t.done && <path d="M7 15.5l5.5 5.5L23 9.5" />}</svg>
+              <span>{t.name}<span class="visually-hidden">, {t.done ? 'done' : 'not yet'}</span></span>
+            </li>
+          ))}
+        </ul>
+        <p class="note">The empty boxes are <a href={withBase('/about/#side-quests')}>side quests</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap block sources" id="sources">
+    <div class="block__head"><h2>What a level takes</h2></div>
+    <div class="scroll-x">
+      <table class="grid-table">
+        <thead><tr><th scope="col">Level</th>{RACE.map(([, name]) => <th scope="col">{name}</th>)}{lifts.list.map((l) => <th scope="col">{l.name}</th>)}</tr></thead>
+        <tbody>
+          {[10, 25, 50, 75, 90].map((level) => (
+            <tr>
+              <th scope="row" class="num">{level}</th>
+              {RACE.map(([leg]) => <td class="num">{hm(field.times[leg][100 - level])}</td>)}
+              {lifts.list.map((l) => <td class="num">{kilos(l.id, markAt(level, crowd[l.id]))}</td>)}
+            </tr>
+          ))}
+          <tr class="mine">
+            <th scope="row">Me</th>
+            {RACE.map(([leg]) => <td class="num">{me[leg] ? hm(me[leg]) : '–'}</td>)}
+            {lifts.list.map((l) => <td class="num">{kilos(l.id, l.max)}</td>)}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="from">
+      <div>
+        <h3>The race</h3>
+        <p>From <a href={field.source.url}>3.6 million IRONMAN results</a> that researchers collected, without names ({field.source.licence}). I only use Thun, {field.years.join(' to ')}. My times are the pace of my latest workouts, the same sum as in the <a href={withBase('/training/')}>race calculator</a>.</p>
+      </div>
+      <div>
+        <h3>The gym</h3>
+        <p>Numbers that gym goers typed in themselves. Nobody checked them, and nine out of ten are from men. The pull-ups are from all ages. A set of several repetitions is turned into the weight for one, with the usual rule of thumb.</p>
+        <p>I press with dumbbells, and both together count as one barbell. That is hard on me at the bench press, where <a href="https://pubmed.ncbi.nlm.nih.gov/21225489/">12 trained men</a> managed 17% less with dumbbells.</p>
+        <p><a href={strength.source.url}>Powered by FitnessVolt</a> ({strength.source.licence}), data from Symmetric Strength.</p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+<style>
+  .stage { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 6px; }
+  figcaption { justify-self: center; max-width: 62ch; padding: 6px 12px 3px; background: var(--paper); font-size: var(--step--1); line-height: 1.45; text-align: center; text-wrap: balance; }
+
+  .top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 48px; align-items: end; margin-bottom: clamp(24px, 3vw, 40px); }
+  .top .block__head { margin: 0; }
+  .big { font-size: var(--step-2); font-weight: 700; line-height: 1; }
+  .big b { font-size: clamp(3.6rem, 2rem + 7vw, 8rem); line-height: 0.8; letter-spacing: -0.03em; }
+  .after { margin-top: 18px; max-width: 64ch; }
+
+  .legs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(24px, 3.5vw, 56px); margin-top: clamp(48px, 6vw, 84px); }
+  .leg { display: grid; align-content: start; gap: 8px; padding-top: 16px; border-top: 8px solid var(--track); scroll-margin-top: 24px; }
+  .leg--swim { --track: var(--swim); } .leg--bike { --track: var(--bike); } .leg--run { --track: var(--run); }
+  .leg__head { display: flex; align-items: baseline; justify-content: space-between; }
+  .leg__head span { color: var(--ink-2); }
+  .leg__level { font-size: var(--step-1); font-weight: 700; }
+  .leg__level b { font-size: var(--step-3); line-height: 1; letter-spacing: -0.02em; }
+
+  .gym { background: var(--paper-2); }
+  .lifts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(36px, 4vw, 56px) clamp(32px, 6vw, 96px); }
+  .tricks { display: grid; gap: 14px; margin-top: clamp(36px, 4vw, 56px); }
+  .tricks__head { display: flex; align-items: baseline; justify-content: space-between; }
+  .tricks__head p { font-size: var(--step-1); font-weight: 700; }
+  .tricks ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .tricks li { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 2px solid var(--line); font-size: var(--step-0); font-weight: 600; line-height: 1.2; }
+  .tricks li > span { padding-top: 4px; white-space: nowrap; }
+  .tricks svg { flex: none; width: 30px; fill: none; stroke: currentColor; stroke-width: 3; }
+  .tricks .is-done { background: var(--sign); border-color: #000; color: #000; }
+  .tricks .is-done path { stroke-width: 4; }
+
+  .sources td, .sources th { white-space: nowrap; }
+  .sources tr > :first-child { padding-left: 14px; }
+  .sources .mine th, .sources .mine td { background: var(--sign); color: #000; font-weight: 700; }
+  .from { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px clamp(32px, 6vw, 96px); margin-top: 36px; }
+  .from h3 { margin-bottom: 6px; }
+  .from p + p { margin-top: 10px; }
+
+  @media (max-width: 860px) {
+    .stage { grid-template-rows: minmax(0, 118vw) auto; }
+    .top { grid-template-columns: minmax(0, 1fr); }
+    .legs, .lifts, .from { grid-template-columns: minmax(0, 1fr); }
+    .tricks ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .tricks li { gap: 10px; padding: 12px 10px; }
+    .tricks svg { width: 26px; }
+    .legs { gap: 48px; }
+  }
+</style>

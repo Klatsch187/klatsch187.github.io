@@ -36,6 +36,7 @@
   --swim: #0a6eb4;
   --bike: #ffc800;
   --run: #d8232a;
+  --strength: #3f7d4e;
   /* heart rate, low to high */
   --hr-low: #f7cfc8;
   --hr-high: #a50f16;
@@ -71,6 +72,7 @@
   --swim: #2678bc;
   --bike: #ffc800;
   --run: #d8373e;
+  --strength: #4f9a62;
   --hr-low: #6b2f3a;
   --hr-high: #ff8a7a;
   color-scheme: dark;
