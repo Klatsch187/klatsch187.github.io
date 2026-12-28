@@ -8,6 +8,8 @@ import Countdown from '../../components/Countdown.astro';
 import RaceCalculator from '../../components/RaceCalculator.astro';
 import WorkoutReplay from '../../components/WorkoutReplay.astro';
 import WeeklyTraining from '../../components/WeeklyTraining.astro';
+import Derny from '../../components/Derny.astro';
+import derny from '../../data/derny.json';
 import config from '../../data/ironman-config.json';
 import { withBase } from '../../lib/paths.js';
 import { grid, labels, scene, unit } from '../../lib/lake-thun.js';
@@ -25,6 +27,7 @@ const d = config.raceDistanceKm;
     <Fragment slot="signs">
       <Sign href="#calculator" mountain>What {hours} hours would take</Sign>
       <Sign href="#replay" figure={workouts.length}>Replay a workout</Sign>
+      {derny.updated && <Sign href="#now">Where I am now</Sign>}
       <Sign href={race.url}>Race website</Sign>
     </Fragment>
     <figure class="lake" slot="figure">
@@ -43,6 +46,7 @@ const d = config.raceDistanceKm;
   <RaceCalculator />
   <WorkoutReplay />
   <Climb />
+  <Derny />
   <WeeklyTraining />
 </BaseLayout>
 <style>

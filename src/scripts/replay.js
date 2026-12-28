@@ -1,5 +1,8 @@
-/** Draws and plays one workout from src/data/workouts.json. */
+/** Draws and plays one workout from src/data/workouts.json, or the newest ride from src/data/derny.json. */
+import derny from '../data/derny.json';
 import { workouts, clock, tempo } from '../lib/workouts.js';
+
+const list = derny.ride ? [...workouts, { ...derny.ride, sport: 'trainer' }] : workouts;
 
 const SPEED = 120; // times faster than real life
 const SHADES = 24;
@@ -74,14 +77,33 @@ export function createReplay(board) {
       seconds: (fx) => fx * end,
     };
   }
-  const span = (hr) => { const v = hr.filter((x) => x !== null); return [Math.min(...v), Math.max(...v)]; };
+
+  /** On the trainer: time across, watts up. There are no hills and no kilometres. */
+  function watts() {
+    const { t, watt, hr } = w.trace;
+    const end = t.at(-1), high = Math.max(...watt), step = niceStep(high, 4), top = high * 1.12;
+    const [h0, h1] = span(hr);
+    const groups = Array.from({ length: SHADES }, () => '');
+    watt.forEach((p, i) => {
+      const x0 = ((t[i - 1] ?? 0) / end) * W, x1 = Math.min(W, (t[i] / end) * W + 0.5);
+      groups[bucket(((hr[i] ?? h0) - h0) / (h1 - h0 || 1))] += `M${x0.toFixed(2)} ${H}V${(H - (p / top) * H).toFixed(1)}H${x1.toFixed(2)}V${H}Z`;
+    });
+    return {
+      groups, hr: [h0, h1], yTicks: range(step, top, step).map((p) => [1 - p / top, `${p} W`]),
+      xTicks: range(0, end / 60, niceStep(end / 60, board.clientWidth < 600 ? 4 : 8)).map((m) => [(m * 60) / end, `${m} min`]),
+      at: (i) => ({ x: time / end, y: 1 - watt[i] / top }),
+      seconds: (fx) => fx * end,
+    };
+  }
+  const span = (hr) => { const v = hr.filter((x) => x !== null); return v.length ? [Math.min(...v), Math.max(...v)] : [0, 0]; };
   const bucket = (f) => Math.round(Math.min(1, Math.max(0, f)) * (SHADES - 1));
   const range = (from, to, step) => { const r = []; for (let v = from; v <= to + 1e-9; v += step) r.push(+v.toFixed(6)); return r; };
 
   // ---- drawing -----------------------------------------------------------------
   function build() {
-    view = w.sport === 'swim' ? lengths() : hills();
-    plot.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${w.sport === 'swim' ? 'Seconds for every pool length' : 'Elevation along the route'}, coloured by heart rate. The numbers are in the table below.">
+    view = w.sport === 'swim' ? lengths() : w.sport === 'trainer' ? watts() : hills();
+    const what = { swim: 'Seconds for every pool length', trainer: 'Power over time' }[w.sport] ?? 'Elevation along the route';
+    plot.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${what}, coloured by heart rate.${w.sport === 'trainer' ? '' : ' The numbers are in the table below.'}">
       ${view.yTicks.map(([y]) => `<line class="grid" x1="0" x2="${W}" y1="${y * H}" y2="${y * H}"/>`).join('')}
       ${view.groups.map((d, k) => (d ? `<path d="${d}" style="fill:${shade(k)}"/>` : '')).join('')}
       <rect class="ahead" x="0" y="0" width="${W}" height="${H}"/></svg>`;
@@ -90,7 +112,8 @@ export function createReplay(board) {
     head.innerHTML = '<i></i><b></b>';
     $('low').textContent = `${view.hr[0]} bpm`;
     $('high').textContent = `${view.hr[1]} bpm`;
-    for (const el of board.querySelectorAll('[data-only]')) el.hidden = !w.trace[el.dataset.only];
+    for (const el of board.querySelectorAll('[data-only]')) el.hidden = !w.trace[el.dataset.only]?.some((v) => v !== null);
+    if (w.sport === 'trainer') return paint();
     board.querySelector('[data-k="place"]').textContent = w.sport === 'swim' ? 'Length' : 'Distance';
     board.querySelector('[data-k="tempo"]').textContent = w.sport === 'bike' ? 'Speed' : 'Pace';
     pool.hidden = w.sport !== 'swim';
@@ -105,12 +128,13 @@ export function createReplay(board) {
   function paint() {
     const { t, hr, kmh, watt } = w.trace;
     const end = t.at(-1);
-    let i = t.findIndex((s) => s > time) - 1;
-    if (i < -1) i = t.length - 1;
+    // A point of a trainer ride stands for the seconds before it, one of a watch for its moment.
+    let i = t.findIndex((s) => s > time) - (w.sport === 'trainer' ? 0 : 1);
+    if (time >= end) i = t.length - 1;
     i = Math.max(0, i);
     const f = i < t.length - 1 ? Math.min(1, Math.max(0, (time - t[i]) / (t[i + 1] - t[i]))) : 0;
     const p = view.at(i, f);
-    const pace = tempo(w.sport, kmh[i]);
+    const pace = kmh && tempo(w.sport, kmh[i]);
     const small = (n, unit) => `${n} <small>${unit}</small>`;
 
     let spoken;
@@ -124,6 +148,8 @@ export function createReplay(board) {
       value('place').innerHTML = small(k + 1, `of ${w.lengths.length}`);
       value('tempo').innerHTML = swimming ? small(clock((d / w.pool) * 100), 'per 100 m') : 'Rest';
       spoken = `length ${k + 1} of ${w.lengths.length}`;
+    } else if (w.sport === 'trainer') {
+      spoken = `${watt[i]} W`;
     } else {
       value('place').innerHTML = small(p.km.toFixed(1), 'km');
       value('alt').innerHTML = small(Math.round(p.alt), 'm');
@@ -169,7 +195,7 @@ export function createReplay(board) {
   }
   function open(id) {
     pause();
-    w = workouts.find((x) => x.id === id);
+    w = list.find((x) => x.id === id);
     // Open half-way along, so the picture already shows what it does.
     time = w.trace.t.at(-1) * 0.42;
     build();

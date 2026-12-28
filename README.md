@@ -53,6 +53,7 @@ never reach the published site.
 | Traits in the mountain range | `src/data/traits.json` |
 | Race, goal, pace assumptions | `src/data/ironman-config.json` |
 | Workouts | run `npm run import:coros`, see below |
+| Where I am now (FTP, plan, trainer rides) | nothing by hand, see [Numbers from Derny](#numbers-from-derny) |
 | Games | `src/games/`, see [its README](src/games/README.md) |
 | Texts on the homepage | `src/pages/index.astro` |
 | Colours, type, spacing | the variables at the top of `src/styles/global.css` |
@@ -124,6 +125,29 @@ importer copies a fixed list of fields, and two tests fail if a location turns
 up. One thing to know: somebody determined could try to match an elevation
 profile against a map. If that bothers you, remove `alt` from `workoutTrace` in
 `scripts/import-coros.mjs`; the homepage then needs another source of hills.
+
+## Numbers from Derny
+
+[Derny](https://github.com/Klatsch187/Derny) saves every ride to a private repository. This takes the public part of it:
+
+```bash
+node scripts/derny.mjs ../training-log   # a checkout of that repository
+```
+
+It writes `src/data/derny.json`: FTP and its changes, hours and load per week, this
+week of the plan, the newest ride with power and heart rate, and the finish time
+Derny expects in Thun. While the file is empty, the block on the Road to Thun page
+stays hidden.
+
+The log also holds weight, resting heart rate, HRV, sleep and notes. The script
+builds the file field by field, then checks every field against a list and writes
+nothing if one is not on it. `tests/derny.test.mjs` tries to get private numbers
+through. Names I typed in are replaced by the sport. The distance of a trainer ride
+stays out because Derny calculates it from my weight, and the finish time is
+rounded to 5 minutes for the same reason.
+
+The finish time is calculated in `scripts/derny-race.mjs`, a copy of the maths in
+Derny. If it changes there, change it here.
 
 ## How the homepage works
 

@@ -1,0 +1,143 @@
+---
+/** Where the training stands, from my app Derny. Data: src/data/derny.json, written by scripts/derny.mjs. Not shown until there is some. */
+import derny from '../data/derny.json';
+import config from '../data/ironman-config.json';
+import { clock, longDate } from '../lib/workouts.js';
+import { withBase } from '../lib/paths.js';
+import HourBars from './HourBars.astro';
+import ReplayBoard from './ReplayBoard.astro';
+
+const { ftp, weeks, plan, ride, finishMinutes, updated } = derny;
+const SPORTS = [['swim', 'Swim'], ['bike', 'Bike'], ['run', 'Run']];
+const goal = Number(config.goalFinish.split(':')[0]);
+const day = (iso) => longDate(iso, { day: 'numeric', month: 'long' });
+const short = (iso) => longDate(iso, { day: 'numeric', month: 'short' });
+const weekday = (iso) => longDate(iso, { weekday: 'short' });
+const span = (minutes) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${String(minutes % 60).padStart(2, '0')}` : ''}`);
+
+// FTP as steps: it stays where it is until a ride or a test moves it.
+const now = ftp.at(-1), first = ftp[0];
+const low = Math.min(...ftp.map((f) => f.watt)) - 6, high = Math.max(...ftp.map((f) => f.watt)) + 6;
+const from = Date.parse(first?.date), length = Math.max(1, Date.parse(updated) - from);
+const x = (iso) => ((Date.parse(iso) - from) / length) * 1000;
+/** In a drawing 200 high, shown at 150 px. */
+const y = (watt) => 200 - ((watt - low) / (high - low)) * 200;
+const steps = ftp.map((f, i) => (i ? `H${x(f.date).toFixed(1)}V${y(f.watt).toFixed(1)}` : `M0 ${y(f.watt).toFixed(1)}`)).join('') + 'H1000';
+const change = now && now.watt - first.watt;
+---
+{updated && (
+  <section class="wrap block" id="now">
+    <div class="block__head">
+      <h2>Where I am now</h2>
+      <p class="lead">According to <a href={withBase('/projects/')}>Derny</a>, my training app. Updated on {day(updated)}.</p>
+    </div>
+
+    <div class="pair">
+      {now && (
+        <div class="part">
+          <h3>FTP</h3>
+          <p class="big num">{now.watt} <small>W</small></p>
+          <p>The power I can hold for about 40 minutes.{change !== 0 && ` ${Math.abs(change)} W ${change > 0 ? 'more' : 'less'} than on ${day(first.date)}.`}</p>
+          {ftp.length > 1 && (
+            <div class="ftp">
+              <svg viewBox="0 0 1000 200" preserveAspectRatio="none" role="img" aria-label={`FTP: ${ftp.map((f) => `${f.watt} W from ${day(f.date)}`).join(', ')}`}>
+                <path d={`${steps}V200H0Z`} class="ftp__ground" /><path d={steps} class="ftp__line" />
+              </svg>
+              <span class="ftp__first" style={`top:${y(first.watt) * 0.75}px`} aria-hidden="true">{first.watt} W</span>
+              <i style={`top:${y(now.watt) * 0.75}px`} aria-hidden="true" />
+              <p class="ftp__days" aria-hidden="true"><span>{short(first.date)}</span><span>{short(updated)}</span></p>
+            </div>
+          )}
+        </div>
+      )}
+      {finishMinutes && (
+        <div class="part">
+          <h3>If the race were today</h3>
+          <p class="arrow"><span>Thun</span><strong class="num">{span(finishMinutes)}</strong></p>
+          <p>{finishMinutes > goal * 60 ? `${span(finishMinutes - goal * 60)} over the goal of ${goal} hours.` : `Within the goal of ${goal} hours.`} Rounded to 5 minutes.</p>
+          <p class="note">Unlike the calculator above, Derny counts hills and long hours in the saddle. Neither counts wind and heat.</p>
+        </div>
+      )}
+    </div>
+
+    <div class="pair">
+      {plan && (
+        <div class="part">
+          <h3>The plan, week of {day(plan.weekStart)}</h3>
+          <ul class="plan">
+            {plan.sessions.map((s, i) => (
+              <li class:list={[s.done && 'is-done']} style={`--sport:var(--${s.sport}, var(--pole))`}>
+                <span class="plan__day">{s.date !== plan.sessions[i - 1]?.date && weekday(s.date)}</span>
+                <i aria-hidden="true" />
+                <span class="plan__name">{s.name}{s.done && <span class="visually-hidden">, done</span>}</span>
+                <span class="num">{span(s.minutes)}</span>
+              </li>
+            ))}
+          </ul>
+          <p class="note">Filled means done.</p>
+        </div>
+      )}
+      {weeks.length > 0 && (
+        <div class="part">
+          <h3>Hours per week</h3>
+          <HourBars weeks={weeks} />
+          <details>
+            <summary>With training load</summary>
+            <div class="scroll-x" tabindex="0" role="region" aria-label="Hours and load per week">
+              <table class="grid-table">
+                <thead><tr><th scope="col">Week of</th>{SPORTS.map(([, name]) => <th scope="col">{name}</th>)}<th scope="col">Load</th></tr></thead>
+                <tbody>{weeks.map((w) => <tr><th scope="row">{short(w.weekStart)}</th>{SPORTS.map(([key]) => <td>{w.hours[key] ? `${w.hours[key].toFixed(1)} h` : '–'}</td>)}<td>{w.load}</td></tr>)}</tbody>
+              </table>
+            </div>
+            <p class="note">A load of 100 is one hour at FTP. Strength training counts as load, not as hours.</p>
+          </details>
+        </div>
+      )}
+    </div>
+
+    {ride && (
+      <div class="part">
+        <h3>My latest ride on the trainer</h3>
+        <p>{ride.name}, {day(ride.date)}. {clock(ride.seconds)} at {ride.avgWatt} W on average{ride.avgHr && ` and ${ride.avgHr} bpm`}, load {ride.load}.</p>
+        <div class="ride"><ReplayBoard id={ride.id} trainer /></div>
+      </div>
+    )}
+  </section>
+)}
+<style>
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(40px, 5vw, 80px); margin-bottom: clamp(48px, 6vw, 80px); }
+  .part { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; }
+  .big { font-size: var(--step-4); font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
+  .big small { font-size: 0.5em; letter-spacing: 0; }
+
+  .ftp { position: relative; margin-top: 16px; padding-bottom: 32px; }
+  .ftp svg { width: 100%; height: 150px; overflow: visible; border-bottom: 2px solid var(--ink); }
+  .ftp__ground { fill: var(--meadow); }
+  .ftp__line { fill: none; stroke: var(--red); stroke-width: 6px; vector-effect: non-scaling-stroke; }
+  .ftp i, .ftp__first { position: absolute; margin-top: 0; }
+  .ftp i { right: -9px; width: 18px; height: 18px; translate: 0 -50%; background: var(--sign); border: 2px solid #000; rotate: 45deg; }
+  .ftp__first { left: 0; translate: 0 -120%; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ftp__days { position: absolute; inset: auto 0 0; display: flex; justify-content: space-between; color: var(--ink-2); font-size: var(--step--1); }
+
+  .arrow {
+    --tip: 46px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 24px; margin-block: 6px 4px;
+    padding: 22px calc(var(--tip) + 12px) 14px 20px; background: var(--sign); color: var(--sign-ink); font-size: var(--step-3); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em;
+    clip-path: polygon(0 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%, 0 100%);
+  }
+
+  .plan li { display: grid; grid-template-columns: 2.6em 18px minmax(0, 1fr) auto; align-items: baseline; gap: 14px; padding: 10px 0 7px; border-top: 1px solid var(--line); }
+  .plan__day { color: var(--ink-2); }
+  .plan i { align-self: center; width: 14px; height: 14px; margin: -3px 0 0 2px; border: 2.5px solid var(--sport); rotate: 45deg; }
+  .plan .is-done i { background: var(--sport); }
+  .plan .is-done .plan__name { font-weight: 700; }
+
+  summary { width: fit-content; padding: 8px 0; font-weight: 700; cursor: pointer; }
+  details .note { margin-top: 10px; }
+  .ride :global(.replay__board) { background: var(--paper-2); }
+  @media (max-width: 860px) { .pair { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<script>
+  import { createReplay } from '../scripts/replay.js';
+  const board = document.querySelector('#now [data-replay]');
+  if (board) createReplay(board);
+</script>
